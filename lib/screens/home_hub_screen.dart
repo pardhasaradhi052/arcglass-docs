@@ -9,16 +9,16 @@ import '../widgets/editor_sheets.dart';
 import '../widgets/micro_emblems.dart';
 import 'document_reader_screen.dart';
 
-/// Standalone App Drawer hub: opens as a fluid Liquid Glass document editor
-/// where users can pick any PDF/DOCX/PPTX/TXT/MD/image file, create a new
-/// blank Loki canvas, or launch recent documents directly.
+/// Standalone App Drawer hub in bright icy frosted Liquid Glass.
 class HomeHubScreen extends StatefulWidget {
   const HomeHubScreen({
     super.key,
     required this.tiltController,
+    this.externalDocument,
   });
 
   final ZeroGravityTiltController tiltController;
+  final DocumentModel? externalDocument;
 
   @override
   State<HomeHubScreen> createState() => _HomeHubScreenState();
@@ -28,6 +28,32 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
   final List<DocumentModel> _library = DocumentEngine.createSampleLibrary();
   DocumentFormat? _filter;
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.externalDocument != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _insertAndOpen(widget.externalDocument!);
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeHubScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.externalDocument != null &&
+        widget.externalDocument?.id != oldWidget.externalDocument?.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _insertAndOpen(widget.externalDocument!);
+      });
+    }
+  }
+
+  void _insertAndOpen(DocumentModel doc) {
+    setState(() => _library.insert(0, doc));
+    _openDocument(doc);
+  }
 
   Future<void> _pickAnyDocument() async {
     try {
@@ -64,7 +90,7 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
   }
 
   Future<void> _createWithLoki() async {
-    final titleCtrl = TextEditingController(text: 'Loki_Sketch_01');
+    final titleCtrl = TextEditingController(text: 'Loki_Canvas_01');
     final format = await showLiquidGlassSheet<DocumentFormat>(
       context: context,
       refractionColor: LiquidGlassTheme.lokiEmerald,
@@ -74,18 +100,18 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
         children: [
           Row(
             children: [
-              const LokiHelmEmblem(size: 24),
+              const LokiHelmEmblem(size: 32),
               const SizedBox(width: 10),
               Text(
-                'Loki • Create / Draw New',
+                'Loki • Create / Draw',
                 style: LiquidGlassTheme.displayTitle(size: 17),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Start a blank canvas or structured document ready for freehand emerald-gold drawing.',
-            style: TextStyle(fontSize: 12, color: LiquidGlassTheme.textSecondary),
+          Text(
+            'Start a blank canvas or document ready for freehand emerald-gold drawing.',
+            style: LiquidGlassTheme.metaText(size: 12),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -93,10 +119,10 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
             decoration: InputDecoration(
               labelText: 'Document / Canvas Title',
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.06),
+              fillColor: Colors.white,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                borderSide: const BorderSide(color: LiquidGlassTheme.pageDivider),
               ),
             ),
           ),
@@ -112,9 +138,7 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                     backgroundColor: LiquidGlassTheme.lokiEmerald,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                 ),
               ),
@@ -125,14 +149,10 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                   icon: const Icon(Icons.description_outlined, size: 18),
                   label: const Text('Markdown'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: LiquidGlassTheme.lokiGold,
-                    side: BorderSide(
-                      color: LiquidGlassTheme.lokiGold.withValues(alpha: 0.55),
-                    ),
+                    foregroundColor: LiquidGlassTheme.lokiEmerald,
+                    side: BorderSide(color: LiquidGlassTheme.lokiEmerald.withValues(alpha: 0.55)),
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                 ),
               ),
@@ -153,17 +173,15 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
   void _openDocument(DocumentModel doc, {bool startInEditMode = false}) {
     Navigator.of(context).push(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 340),
-        reverseTransitionDuration: const Duration(milliseconds: 260),
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 240),
         pageBuilder: (context, anim, _) => FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
           child: DocumentReaderScreen(
             document: doc,
             tiltController: widget.tiltController,
             startInEditMode: startInEditMode,
-            onDocumentUpdated: (updated) {
-              setState(() {});
-            },
+            onDocumentUpdated: (_) => setState(() {}),
           ),
         ),
       ),
@@ -187,20 +205,20 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
         final tilt = widget.tiltController.tilt;
 
         return Scaffold(
-          backgroundColor: LiquidGlassTheme.obsidianVoid,
+          backgroundColor: LiquidGlassTheme.iceCanvas,
           body: Stack(
             children: [
-              // Subtle ambient zero-gravity glow
+              // Subtle soft icy light gradient
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(-0.75 + tilt.dx * 0.15, -0.82 + tilt.dy * 0.15),
-                      radius: 1.25,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                       colors: [
-                        LiquidGlassTheme.arcCyan.withValues(alpha: 0.14),
-                        LiquidGlassTheme.lokiEmerald.withValues(alpha: 0.06),
-                        LiquidGlassTheme.obsidianVoid,
+                        LiquidGlassTheme.iceCanvasSoft,
+                        LiquidGlassTheme.iceCanvas,
+                        const Color(0xFFD9E5EF),
                       ],
                     ),
                   ),
@@ -210,19 +228,19 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                 child: CustomScrollView(
                   physics: const BouncingScrollPhysics(),
                   slivers: [
-                    // Floating Header Pill
+                    // Frosted Header Bar
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                         child: LiquidGlassSurface(
                           borderRadius: LiquidGlassTheme.pillRadius,
-                          blurSigma: 35,
+                          blurSigma: 28,
                           tiltOffset: tilt,
-                          tintColor: const Color(0x88101826),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          tintColor: const Color(0xE0F4F8FC),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           child: Row(
                             children: [
-                              const ArcReactorEmblem(size: 34, animate: true),
+                              const ArcReactorEmblem(size: 40, animate: true),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -233,14 +251,14 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                                       style: LiquidGlassTheme.displayTitle(size: 18),
                                     ),
                                     Text(
-                                      'Offline Reader • Editor • Converter',
-                                      style: LiquidGlassTheme.monoMeta(size: 10.2),
+                                      'Viewer • Jarvis Editor • Offline Converter',
+                                      style: LiquidGlassTheme.metaText(size: 11),
                                     ),
                                   ],
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Open any file',
+                                tooltip: 'Open file',
                                 onPressed: _pickAnyDocument,
                                 icon: const Icon(
                                   Icons.folder_open_rounded,
@@ -253,7 +271,7 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                       ),
                     ),
 
-                    // Primary Dual Actions: Open File + Loki Create/Draw
+                    // Dual Action Cards: Open File / Image + Loki Create / Draw
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -261,17 +279,14 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                           children: [
                             Expanded(
                               child: LiquidRippleLayer(
-                                borderRadius: 28,
-                                rippleColor: LiquidGlassTheme.arcCyan,
+                                borderRadius: 24,
                                 onTap: _pickAnyDocument,
                                 child: LiquidGlassSurface(
-                                  borderRadius: 28,
-                                  blurSigma: 32,
+                                  borderRadius: 24,
+                                  blurSigma: 24,
                                   tiltOffset: tilt,
-                                  refractionColor: LiquidGlassTheme.arcCyan,
-                                  refractionOpacity: 0.14,
-                                  tintColor: const Color(0x88101C2E),
-                                  padding: const EdgeInsets.all(16),
+                                  tintColor: const Color(0xE8F6FAFD),
+                                  padding: const EdgeInsets.all(15),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -279,26 +294,24 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                                         width: 38,
                                         height: 38,
                                         decoration: BoxDecoration(
-                                          color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.18),
-                                          borderRadius: BorderRadius.circular(14),
+                                          color: LiquidGlassTheme.activePillFill,
+                                          borderRadius: BorderRadius.circular(13),
                                         ),
                                         child: const Icon(
                                           Icons.upload_file_rounded,
-                                          color: LiquidGlassTheme.arcCyan,
+                                          color: LiquidGlassTheme.steelCyan,
+                                          size: 21,
                                         ),
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 12),
                                       Text(
                                         'Open File / Image',
-                                        style: LiquidGlassTheme.displayTitle(size: 14.5),
+                                        style: LiquidGlassTheme.displayTitle(size: 14),
                                       ),
                                       const SizedBox(height: 2),
-                                      const Text(
+                                      Text(
                                         'PDF, DOCX, PPTX, TXT, PNG',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: LiquidGlassTheme.textSecondary,
-                                        ),
+                                        style: LiquidGlassTheme.metaText(size: 10.6),
                                       ),
                                     ],
                                   ),
@@ -308,46 +321,30 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: LiquidRippleLayer(
-                                borderRadius: 28,
+                                borderRadius: 24,
                                 rippleColor: LiquidGlassTheme.lokiEmerald,
                                 onTap: _createWithLoki,
                                 child: LiquidGlassSurface(
-                                  borderRadius: 28,
-                                  blurSigma: 32,
+                                  borderRadius: 24,
+                                  blurSigma: 24,
                                   tiltOffset: tilt,
                                   refractionColor: LiquidGlassTheme.lokiEmerald,
-                                  refractionOpacity: 0.16,
-                                  tintColor: const Color(0x880E1E1A),
-                                  borderColor: LiquidGlassTheme.lokiGold.withValues(alpha: 0.34),
-                                  padding: const EdgeInsets.all(16),
+                                  refractionOpacity: 0.10,
+                                  tintColor: const Color(0xE8F3FAF6),
+                                  padding: const EdgeInsets.all(15),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: LiquidGlassTheme.lokiEmerald.withValues(alpha: 0.20),
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: LiquidGlassTheme.lokiGold.withValues(alpha: 0.40),
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: const LokiHelmEmblem(size: 22),
-                                      ),
-                                      const SizedBox(height: 14),
+                                      const LokiHelmEmblem(size: 38),
+                                      const SizedBox(height: 12),
                                       Text(
                                         'Create / Draw',
-                                        style: LiquidGlassTheme.displayTitle(size: 14.5),
+                                        style: LiquidGlassTheme.displayTitle(size: 14),
                                       ),
                                       const SizedBox(height: 2),
-                                      const Text(
+                                      Text(
                                         'Loki blank canvas & ink',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: LiquidGlassTheme.textSecondary,
-                                        ),
+                                        style: LiquidGlassTheme.metaText(size: 10.6),
                                       ),
                                     ],
                                   ),
@@ -362,23 +359,30 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                     // Search Bar
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
                         child: TextField(
                           onChanged: (v) => setState(() => _query = v),
                           decoration: InputDecoration(
                             hintText: 'Search documents...',
-                            hintStyle: const TextStyle(color: LiquidGlassTheme.textSecondary, fontSize: 13),
-                            prefixIcon: const Icon(Icons.search_rounded, size: 20, color: LiquidGlassTheme.textSecondary),
+                            hintStyle: LiquidGlassTheme.metaText(
+                              size: 13,
+                              color: LiquidGlassTheme.textMuted,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: LiquidGlassTheme.textMuted,
+                            ),
                             filled: true,
-                            fillColor: Colors.white.withValues(alpha: 0.06),
+                            fillColor: Colors.white.withValues(alpha: 0.80),
                             contentPadding: const EdgeInsets.symmetric(vertical: 12),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+                              borderSide: const BorderSide(color: Colors.white),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+                              borderSide: const BorderSide(color: Colors.white),
                             ),
                           ),
                         ),
@@ -404,14 +408,14 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                       ),
                     ),
 
-                    // Section Heading
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
                         child: Text(
                           'Recent Documents',
-                          style: LiquidGlassTheme.monoMeta(
-                            size: 11.2,
+                          style: LiquidGlassTheme.metaText(
+                            size: 12,
+                            weight: FontWeight.w600,
                             color: LiquidGlassTheme.textSecondary,
                           ),
                         ),
@@ -425,8 +429,7 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                         itemCount: _filteredLibrary.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
-                          final doc = _filteredLibrary[index];
-                          return _buildDocumentTile(doc, tilt);
+                          return _buildDocumentTile(_filteredLibrary[index], tilt);
                         },
                       ),
                     ),
@@ -448,17 +451,17 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
         label: Text(label),
         selected: active,
         onSelected: (_) => setState(() => _filter = format),
-        selectedColor: LiquidGlassTheme.arcCyan.withValues(alpha: 0.22),
-        backgroundColor: Colors.white.withValues(alpha: 0.05),
+        selectedColor: LiquidGlassTheme.activePillFill,
+        backgroundColor: Colors.white.withValues(alpha: 0.72),
         side: BorderSide(
-          color: active
-              ? LiquidGlassTheme.arcCyan.withValues(alpha: 0.65)
-              : Colors.white.withValues(alpha: 0.12),
+          color: active ? LiquidGlassTheme.activePillBorder : Colors.white,
         ),
         labelStyle: TextStyle(
           fontSize: 11.8,
           fontWeight: FontWeight.w600,
-          color: active ? LiquidGlassTheme.arcCyan : LiquidGlassTheme.textSecondary,
+          color: active
+              ? LiquidGlassTheme.textPrimary
+              : LiquidGlassTheme.textSecondary,
         ),
       ),
     );
@@ -466,36 +469,33 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
 
   Widget _buildDocumentTile(DocumentModel doc, Offset tilt) {
     return LiquidRippleLayer(
-      borderRadius: 24,
-      rippleColor: doc.format.badgeColor,
+      borderRadius: 20,
       onTap: () => _openDocument(doc),
       child: LiquidGlassSurface(
-        borderRadius: 24,
-        blurSigma: 26,
-        elevation: 10,
+        borderRadius: 20,
+        blurSigma: 20,
+        elevation: 6,
         tiltOffset: tilt,
-        refractionColor: doc.format.badgeColor,
-        refractionOpacity: 0.08,
-        tintColor: const Color(0x7A121B2A),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        tintColor: const Color(0xEAF7FAFD),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: doc.format.badgeColor.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
+                color: doc.format.badgeColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: doc.format.badgeColor.withValues(alpha: 0.42),
+                  color: doc.format.badgeColor.withValues(alpha: 0.35),
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
                 doc.format.label,
-                style: LiquidGlassTheme.monoMeta(
-                  size: 10.5,
-                  weight: FontWeight.w700,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
                   color: doc.format.badgeColor,
                 ),
               ),
@@ -509,27 +509,23 @@ class _HomeHubScreenState extends State<HomeHubScreen> {
                     doc.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.15,
-                    ),
+                    style: LiquidGlassTheme.displayTitle(size: 14.2, weight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
-                    '${doc.pages.length} page${doc.pages.length == 1 ? '' : 's'} • ${doc.formattedSize}${doc.isEncrypted ? ' • AES-256' : ''}',
-                    style: LiquidGlassTheme.monoMeta(size: 10.5),
+                    'Page 1 of ${doc.pages.length} • ${doc.formattedSize}${doc.isEncrypted ? ' • AES-256' : ''}',
+                    style: LiquidGlassTheme.metaText(size: 11.2),
                   ),
                 ],
               ),
             ),
             IconButton(
-              tooltip: 'Edit directly',
+              tooltip: 'Edit',
               onPressed: () => _openDocument(doc, startInEditMode: true),
               icon: const Icon(
                 Icons.edit_outlined,
                 size: 19,
-                color: LiquidGlassTheme.textSecondary,
+                color: LiquidGlassTheme.arcCyan,
               ),
             ),
           ],

@@ -10,13 +10,9 @@ import '../widgets/micro_emblems.dart';
 
 enum _ReaderTab { mobileView, preview, edit }
 
-enum _EditorTool {
-  none,
-  editText,
-  addText,
-  highlight,
-  lokiDraw,
-}
+enum _EditorCategory { text, markup, convert, pages, security }
+
+enum _EditorTool { none, editText, addText, highlight, lokiDraw }
 
 class DocumentReaderScreen extends StatefulWidget {
   const DocumentReaderScreen({
@@ -36,10 +32,9 @@ class DocumentReaderScreen extends StatefulWidget {
   State<DocumentReaderScreen> createState() => _DocumentReaderScreenState();
 }
 
-class _DocumentReaderScreenState extends State<DocumentReaderScreen>
-    with SingleTickerProviderStateMixin {
+class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
   late final DocumentModel _doc = widget.document;
-  late final PageController _pageController;
+  final ScrollController _scrollController = ScrollController();
 
   bool _chromeVisible = true;
   bool _editorOpen = false;
@@ -47,33 +42,47 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
   int _currentPageIndex = 0;
 
   _ReaderTab _activeTab = _ReaderTab.preview;
+  _EditorCategory _activeCategory = _EditorCategory.text;
   _EditorTool _activeTool = _EditorTool.none;
 
   String? _selectedParagraphId;
   Color _lokiBrushColor = LiquidGlassTheme.lokiEmerald;
-  double _lokiStrokeWidth = 3.5;
+  double _lokiStrokeWidth = 3.2;
 
   double _currentFontSize = 12.0;
-  String _currentFontFamily = 'Inter';
-  Color _currentTextColor = LiquidGlassTheme.paperInk;
+  String _currentFontFamily = 'Arial / Inter';
+  Color _currentTextColor = const Color(0xFF14181F);
 
-  // Simple undo/redo snapshot stacks for paragraph text & ink strokes
   final List<Map<String, dynamic>> _undoStack = [];
   final List<Map<String, dynamic>> _redoStack = [];
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 1.0);
+    _scrollController.addListener(_onScrollUpdatePage);
     if (widget.startInEditMode) {
       _editorOpen = true;
       _activeTab = _ReaderTab.edit;
+      if (_doc.pages.isNotEmpty && _doc.pages.first.paragraphs.length > 1) {
+        _selectedParagraphId = _doc.pages.first.paragraphs[1].id;
+      }
+    }
+  }
+
+  void _onScrollUpdatePage() {
+    if (!_scrollController.hasClients || _doc.pages.length <= 1) return;
+    final approxPageHeight = 680.0;
+    final idx = (_scrollController.offset / approxPageHeight)
+        .round()
+        .clamp(0, _doc.pages.length - 1);
+    if (idx != _currentPageIndex) {
+      setState(() => _currentPageIndex = idx);
     }
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -148,6 +157,20 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
       _chromeVisible = true;
       _editorOpen = true;
       _activeTab = _ReaderTab.edit;
+      if (_selectedParagraphId == null &&
+          _currentPage.paragraphs.length > 1) {
+        _selectedParagraphId = _currentPage.paragraphs[1].id;
+      }
+    });
+  }
+
+  void _exitEditor() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _editorOpen = false;
+      _activeTool = _EditorTool.none;
+      _selectedParagraphId = null;
+      _activeTab = _ReaderTab.preview;
     });
   }
 
@@ -164,25 +187,27 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     _showGlassToast('Saved locally • ${_doc.title}');
   }
 
-  void _showGlassToast(String message, {Color accent = LiquidGlassTheme.arcCyan}) {
+  void _showGlassToast(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+        margin: const EdgeInsets.fromLTRB(22, 0, 22, 92),
         content: LiquidGlassSurface(
           borderRadius: 24,
           blurSigma: 28,
-          refractionColor: accent,
-          refractionOpacity: 0.16,
-          tintColor: const Color(0xD60C1422),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          tintColor: const Color(0xF0F4F8FC),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: LiquidGlassTheme.textPrimary,
+            ),
           ),
         ),
       ),
@@ -193,7 +218,6 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     final ctrl = TextEditingController(text: p.text);
     final updated = await showLiquidGlassSheet<String>(
       context: context,
-      refractionColor: LiquidGlassTheme.starkAmber,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,13 +228,13 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
             controller: ctrl,
             maxLines: 6,
             autofocus: true,
-            style: const TextStyle(fontSize: 13.5, height: 1.45),
+            style: const TextStyle(fontSize: 13.5, height: 1.45, color: LiquidGlassTheme.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.06),
+              fillColor: Colors.white,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+                borderSide: const BorderSide(color: LiquidGlassTheme.pageDivider),
               ),
             ),
           ),
@@ -220,12 +244,12 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
             child: FilledButton(
               onPressed: () => Navigator.pop(context, ctrl.text),
               style: FilledButton.styleFrom(
-                backgroundColor: LiquidGlassTheme.starkAmber,
-                foregroundColor: Colors.black,
+                backgroundColor: LiquidGlassTheme.arcCyan,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
-              child: const Text('Apply Text Update', style: TextStyle(fontWeight: FontWeight.w600)),
+              child: const Text('Apply Update', style: TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
         ],
@@ -243,14 +267,14 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
       _currentPage.paragraphs.add(
         DocumentParagraph(
           id: 'added-${DateTime.now().microsecondsSinceEpoch}',
-          text: 'New annotation block — tap to customize content.',
+          text: 'New annotation block — tap to edit content.',
           fontSize: _currentFontSize,
           fontFamily: _currentFontFamily,
           color: _currentTextColor,
         ),
       );
     });
-    _showGlassToast('Added new text block', accent: LiquidGlassTheme.steelCyan);
+    _showGlassToast('Added new text block');
   }
 
   void _createBlankPage() {
@@ -263,7 +287,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
               id: 'blank-h-${_doc.pages.length + 1}',
               text: 'Canvas Page ${_doc.pages.length + 1}',
               isHeading: true,
-              fontSize: 17,
+              fontSize: 16,
             ),
           ],
           strokes: [],
@@ -273,99 +297,142 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
       _currentPageIndex = _doc.pages.length - 1;
       _activeTool = _EditorTool.lokiDraw;
     });
-    _pageController.animateToPage(
-      _currentPageIndex,
-      duration: const Duration(milliseconds: 360),
-      curve: Curves.easeOutCubic,
-    );
-    _showGlassToast('Loki Canvas created', accent: LiquidGlassTheme.lokiEmerald);
+    _showGlassToast('New Loki canvas page added');
+  }
+
+  void _onCategoryTap(_EditorCategory cat) {
+    setState(() => _activeCategory = cat);
+    switch (cat) {
+      case _EditorCategory.text:
+        setState(() => _activeTool = _EditorTool.editText);
+        break;
+      case _EditorCategory.markup:
+        setState(() => _activeTool = _EditorTool.highlight);
+        break;
+      case _EditorCategory.convert:
+        showLiquidGlassSheet(
+          context: context,
+          refractionColor: LiquidGlassTheme.omnitrixGreen,
+          child: OmnitrixConvertSheet(document: _doc),
+        );
+        break;
+      case _EditorCategory.pages:
+        _createBlankPage();
+        break;
+      case _EditorCategory.security:
+        showLiquidGlassSheet(
+          context: context,
+          refractionColor: LiquidGlassTheme.doomEmerald,
+          child: DoomSecuritySheet(
+            document: _doc,
+            onApplySecurity: ({
+              List<List<Offset>>? signature,
+              String? signatureLabel,
+              bool? watermarkEnabled,
+              String? password,
+            }) {
+              setState(() {
+                if (signature != null) _doc.signaturePoints = signature;
+                if (signatureLabel != null) _doc.signatureLabel = signatureLabel;
+                if (watermarkEnabled != null) {
+                  _doc.watermark = WatermarkConfig(enabled: watermarkEnabled);
+                }
+                if (password != null && password.isNotEmpty) {
+                  DocumentEngine.encryptPayloadAes256(_doc.title, password);
+                  _doc.isEncrypted = true;
+                }
+              });
+              _showGlassToast('Security seal applied');
+            },
+          ),
+        );
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+    final botInset = MediaQuery.of(context).padding.bottom;
+
     return ListenableBuilder(
       listenable: widget.tiltController,
       builder: (context, _) {
         final tilt = widget.tiltController.tilt;
 
         return Scaffold(
-          backgroundColor: LiquidGlassTheme.obsidianVoid,
+          backgroundColor: LiquidGlassTheme.iceCanvas,
           body: Stack(
             children: [
-              // Subtle ambient zero-gravity depth backdrop
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(-0.5 + tilt.dx * 0.2, -0.7 + tilt.dy * 0.2),
-                      radius: 1.35,
-                      colors: [
-                        _editorOpen
-                            ? LiquidGlassTheme.lokiEmerald.withValues(alpha: 0.14)
-                            : LiquidGlassTheme.arcCyan.withValues(alpha: 0.12),
-                        LiquidGlassTheme.obsidianVoid,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // 100% Full-Screen Document Canvas
+              // Continuous Vertical Scrolling White Document Pages
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: _toggleFullScreen,
-                  child: PageView.builder(
-                    controller: _pageController,
+                  child: ListView.separated(
+                    controller: _scrollController,
                     physics: _activeTool == _EditorTool.lokiDraw
                         ? const NeverScrollableScrollPhysics()
                         : const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      _editorOpen ? 10 : 0,
+                      _chromeVisible ? topInset + 70 : topInset + 8,
+                      _editorOpen ? 10 : 0,
+                      _editorOpen ? 316 + botInset : (_chromeVisible ? 90 + botInset : 24 + botInset),
+                    ),
                     itemCount: _doc.pages.length,
-                    onPageChanged: (i) => setState(() {
-                      _currentPageIndex = i;
-                      _selectedParagraphId = null;
-                    }),
-                    itemBuilder: (context, index) {
-                      return _buildDocumentPage(_doc.pages[index], tilt);
-                    },
+                    separatorBuilder: (_, _) => Container(
+                      height: _editorOpen ? 12 : 10,
+                      color: _editorOpen ? Colors.transparent : LiquidGlassTheme.iceCanvas,
+                      alignment: Alignment.center,
+                      child: _editorOpen
+                          ? null
+                          : Container(
+                              height: 1.5,
+                              color: LiquidGlassTheme.pageDivider,
+                            ),
+                    ),
+                    itemBuilder: (context, index) => _buildPaperPage(_doc.pages[index]),
                   ),
                 ),
               ),
 
-              // Top Floating Liquid-Glass Pill
+              // Top Frosted Icy Liquid Glass Bar (State 1 & State 2)
               Positioned(
-                top: MediaQuery.of(context).padding.top + 10,
-                left: 14,
-                right: 14,
+                top: 0,
+                left: 0,
+                right: 0,
                 child: LiquidSpringPosition(
                   visible: _chromeVisible,
                   hiddenOffset: const Offset(0, -110),
-                  child: _buildTopPill(tilt),
+                  child: _editorOpen
+                      ? _buildEditorTopBar(topInset, tilt)
+                      : _buildReaderTopBar(topInset, tilt),
                 ),
               ),
 
-              // State 1 Bottom Slim 1-Line Capsule (ONLY 3 options)
+              // State 1 Bottom Slim Floating Capsule (3 options with icons)
               Positioned(
-                bottom: MediaQuery.of(context).padding.bottom + 14,
-                left: 14,
-                right: 14,
+                bottom: botInset + 14,
+                left: 18,
+                right: 18,
                 child: LiquidSpringPosition(
                   visible: _chromeVisible && !_editorOpen,
-                  hiddenOffset: const Offset(0, 120),
+                  hiddenOffset: const Offset(0, 110),
                   child: _buildMinimalBottomCapsule(tilt),
                 ),
               ),
 
-              // State 2 Expanded "Jarvis" Editor Dashboard Tray (2x4 Grid + Sub-Dock)
+              // State 2 Expanded Jarvis Editor Tray
               Positioned(
-                bottom: MediaQuery.of(context).padding.bottom + 8,
-                left: 10,
-                right: 10,
+                bottom: 0,
+                left: 0,
+                right: 0,
                 child: LiquidSpringPosition(
                   visible: _editorOpen,
-                  hiddenOffset: const Offset(0, 320),
-                  scaleWhenHidden: 0.92,
-                  child: _buildJarvisEditorTray(tilt),
+                  hiddenOffset: const Offset(0, 360),
+                  scaleWhenHidden: 0.96,
+                  child: _buildJarvisEditorSheet(botInset, tilt),
                 ),
               ),
             ],
@@ -375,357 +442,376 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     );
   }
 
-  Widget _buildTopPill(Offset tilt) {
+  /// Reference Image 1 Top Bar: frosted icy bar, circle ←, bold title + meta, pulsing Arc Reactor.
+  Widget _buildReaderTopBar(double topInset, Offset tilt) {
     return LiquidGlassSurface(
-      borderRadius: LiquidGlassTheme.pillRadius,
-      blurSigma: 35,
+      borderRadius: 0,
+      blurSigma: 28,
+      elevation: 6,
       tiltOffset: tilt,
-      refractionColor: _editorOpen ? LiquidGlassTheme.lokiEmerald : LiquidGlassTheme.arcCyan,
-      refractionOpacity: 0.14,
-      tintColor: const Color(0x9E0F1826),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      tintColor: const Color(0xDCF2F7FB),
+      borderColor: Colors.white.withValues(alpha: 0.85),
+      padding: EdgeInsets.fromLTRB(14, topInset + 8, 14, 10),
       child: Row(
         children: [
-          // Extreme rounded translucent circle with "←" back arrow
           LiquidRippleLayer(
             borderRadius: 99,
-            onTap: () {
-              if (_editorOpen) {
-                setState(() {
-                  _editorOpen = false;
-                  _activeTool = _EditorTool.none;
-                  _activeTab = _ReaderTab.preview;
-                });
-              } else {
-                Navigator.of(context).pop();
-              }
-            },
+            onTap: () => Navigator.of(context).pop(),
             child: Container(
-              width: 38,
-              height: 38,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.10),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                color: Colors.white.withValues(alpha: 0.88),
+                border: Border.all(color: Colors.white, width: 1.2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: LiquidGlassTheme.shadowTint,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.arrow_back_rounded,
-                size: 19,
+                size: 20,
                 color: LiquidGlassTheme.textPrimary,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-
-          // Center Filename or Dynamic Jarvis Editor Title
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _editorOpen
-                      ? 'Jarvis Editor • Page ${_currentPageIndex + 1} of ${_doc.pages.length}'
-                      : _doc.title,
+                  _doc.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.8,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                  ),
+                  style: LiquidGlassTheme.displayTitle(size: 16.5),
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  _editorOpen
-                      ? (_activeTool == _EditorTool.lokiDraw
-                          ? 'Loki Draw Active • Drag to sketch'
-                          : '${_doc.format.label} • ${_doc.formattedSize}${_doc.isEncrypted ? ' • AES-256' : ''}')
-                      : 'Page ${_currentPageIndex + 1}/${_doc.pages.length} • ${_doc.formattedSize}${_doc.isEncrypted ? ' • Locked' : ''}',
-                  style: LiquidGlassTheme.monoMeta(size: 10.2),
+                  'Page ${_currentPageIndex + 1} of ${_doc.pages.length} • ${_doc.formattedSize}${_doc.isEncrypted ? ' • AES-256' : ''}',
+                  style: LiquidGlassTheme.metaText(size: 11.8),
                 ),
               ],
             ),
           ),
-
-          if (_editorOpen) ...[
-            const SizedBox(width: 6),
-            GestureDetector(
-              onTap: _saveAndExitEditor,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.20),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.50),
-                  ),
-                ),
-                child: const Text(
-                  '✓ Save',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: LiquidGlassTheme.arcCyan,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-          ] else
-            const SizedBox(width: 8),
-
-          // Glowing light-blue Iron Man Arc Reactor symbol
+          const SizedBox(width: 10),
           GestureDetector(
-            onTap: () {
-              if (_editorOpen) {
-                _saveAndExitEditor();
-              } else {
-                _openJarvisEditor();
-              }
-            },
-            child: const ArcReactorEmblem(size: 36, animate: true),
+            onTap: _openJarvisEditor,
+            child: const ArcReactorEmblem(size: 46, animate: true),
           ),
         ],
       ),
     );
   }
 
-  /// Super slim, low-profile, highly transparent 1-line capsule with ONLY 3 options.
+  /// Reference Image 2 Top Bar: [ ← Exit ] | title + Jarvis Editor • Page X of Y | Arc Reactor | [ ✓ Save ]
+  Widget _buildEditorTopBar(double topInset, Offset tilt) {
+    return LiquidGlassSurface(
+      borderRadius: 0,
+      blurSigma: 28,
+      elevation: 6,
+      tiltOffset: tilt,
+      tintColor: const Color(0xE0F3F8FC),
+      borderColor: Colors.white.withValues(alpha: 0.88),
+      padding: EdgeInsets.fromLTRB(10, topInset + 8, 10, 10),
+      child: Row(
+        children: [
+          LiquidRippleLayer(
+            borderRadius: 24,
+            onTap: _exitEditor,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.86),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white, width: 1.2),
+                boxShadow: const [
+                  BoxShadow(color: LiquidGlassTheme.shadowTint, blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.arrow_back_rounded, size: 16, color: LiquidGlassTheme.textPrimary),
+                  SizedBox(width: 4),
+                  Text('Exit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _doc.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LiquidGlassTheme.displayTitle(size: 13.8),
+                ),
+                Text(
+                  'Jarvis Editor • Page ${_currentPageIndex + 1} of ${_doc.pages.length}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: LiquidGlassTheme.metaText(size: 10.6),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          const ArcReactorEmblem(size: 32, animate: true, compact: true),
+          const SizedBox(width: 6),
+          LiquidRippleLayer(
+            borderRadius: 24,
+            onTap: _saveAndExitEditor,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.90),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white, width: 1.2),
+                boxShadow: const [
+                  BoxShadow(color: LiquidGlassTheme.shadowTint, blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_rounded, size: 16, color: LiquidGlassTheme.textPrimary),
+                  SizedBox(width: 3),
+                  Text('Save', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Reference Image 1 Bottom Capsule: Mobile view | Preview | Edit (only 3 items).
   Widget _buildMinimalBottomCapsule(Offset tilt) {
-    return Center(
-      child: LiquidGlassSurface(
-        borderRadius: LiquidGlassTheme.pillRadius,
-        blurSigma: 35,
-        tiltOffset: tilt,
-        tintColor: const Color(0x6B0E1726),
-        refractionColor: LiquidGlassTheme.arcCyan,
-        refractionOpacity: 0.10,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
+    return LiquidGlassSurface(
+      borderRadius: 34,
+      blurSigma: 30,
+      elevation: 14,
+      tiltOffset: tilt,
+      tintColor: const Color(0xDCF3F8FC),
+      borderColor: Colors.white.withValues(alpha: 0.92),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _capsuleOption(
+            icon: Icons.smartphone_rounded,
+            label: 'Mobile view',
+            tab: _ReaderTab.mobileView,
+            onTap: () => setState(() {
+              _activeTab = _ReaderTab.mobileView;
+              _mobileReflow = true;
+            }),
+          ),
+          _capsuleOption(
+            icon: Icons.grid_view_rounded,
+            label: 'Preview',
+            tab: _ReaderTab.preview,
+            onTap: () => setState(() {
+              _activeTab = _ReaderTab.preview;
+              _mobileReflow = false;
+            }),
+          ),
+          _capsuleOption(
+            icon: Icons.edit_outlined,
+            label: 'Edit',
+            tab: _ReaderTab.edit,
+            accentIcon: true,
+            onTap: _openJarvisEditor,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _capsuleOption({
+    required IconData icon,
+    required String label,
+    required _ReaderTab tab,
+    required VoidCallback onTap,
+    bool accentIcon = false,
+  }) {
+    final active = _activeTab == tab;
+    return Expanded(
+      child: LiquidRippleLayer(
+        borderRadius: 24,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            color: active ? LiquidGlassTheme.activePillFill : Colors.transparent,
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _capsuleTab('Mobile View', _ReaderTab.mobileView, () {
-                setState(() {
-                  _activeTab = _ReaderTab.mobileView;
-                  _mobileReflow = true;
-                });
-              }),
-              _capsuleTab('Preview', _ReaderTab.preview, () {
-                setState(() {
-                  _activeTab = _ReaderTab.preview;
-                  _mobileReflow = false;
-                });
-              }),
-              _capsuleTab('Edit', _ReaderTab.edit, _openJarvisEditor),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _capsuleTab(String label, _ReaderTab tab, VoidCallback onTap) {
-    final active = _activeTab == tab;
-    return LiquidRippleLayer(
-      borderRadius: 28,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          color: active ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
-          border: active
-              ? Border.all(color: Colors.white.withValues(alpha: 0.24), width: 0.8)
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.2,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-            color: active
-                ? LiquidGlassTheme.textPrimary
-                : LiquidGlassTheme.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDocumentPage(DocumentPage page, Offset tilt) {
-    final topPad = _chromeVisible ? MediaQuery.of(context).padding.top + 74 : MediaQuery.of(context).padding.top + 14;
-    final botPad = _editorOpen ? 286.0 : (_chromeVisible ? 88.0 : 20.0);
-
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      padding: EdgeInsets.fromLTRB(
-        _mobileReflow ? 10 : 14,
-        topPad,
-        _mobileReflow ? 10 : 14,
-        botPad,
-      ),
-      child: Transform(
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0008)
-          ..rotateX(tilt.dy * 0.018)
-          ..rotateY(-tilt.dx * 0.018),
-        alignment: Alignment.center,
-        child: Container(
-          decoration: BoxDecoration(
-            color: LiquidGlassTheme.paperSurface,
-            borderRadius: BorderRadius.circular(_mobileReflow ? 24 : 20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 34,
-                offset: Offset(-tilt.dx * 10, 14 + tilt.dy * 8),
+              Icon(
+                icon,
+                size: 18,
+                color: accentIcon
+                    ? LiquidGlassTheme.arcCyan
+                    : (active ? LiquidGlassTheme.textPrimary : LiquidGlassTheme.textSecondary),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.2,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: LiquidGlassTheme.textPrimary,
+                  ),
+                ),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_mobileReflow ? 24 : 20),
-            child: Stack(
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaperPage(DocumentPage page) {
+    return Container(
+      decoration: BoxDecoration(
+        color: LiquidGlassTheme.paperSurface,
+        borderRadius: BorderRadius.circular(_editorOpen ? 10 : 0),
+        boxShadow: _editorOpen
+            ? const [
+                BoxShadow(
+                  color: LiquidGlassTheme.shadowTint,
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              _mobileReflow ? 18 : 24,
+              26,
+              _mobileReflow ? 18 : 24,
+              34,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Main document flow
-                Positioned.fill(
-                  child: SingleChildScrollView(
-                    physics: _activeTool == _EditorTool.lokiDraw
-                        ? const NeverScrollableScrollPhysics()
-                        : const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      _mobileReflow ? 18 : 24,
-                      22,
-                      _mobileReflow ? 18 : 24,
-                      48,
+                if (page.imageBytes != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(page.imageBytes!, fit: BoxFit.contain),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                ...page.paragraphs.map((p) => _buildParagraphBlock(p)),
+                if (_doc.signatureLabel != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (page.imageBytes != null)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.black12),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.memory(
-                                page.imageBytes!,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
+                        const DoomCrestEmblem(size: 16),
+                        const SizedBox(width: 6),
+                        Text(
+                          _doc.signatureLabel!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: LiquidGlassTheme.doomEmerald,
                           ),
-                        ...page.paragraphs.map((p) => _buildParagraphBlock(p)),
-                        if (_doc.signatureLabel != null) ...[
-                          const SizedBox(height: 20),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.45),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const DoomCrestEmblem(size: 16),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _doc.signatureLabel!,
-                                  style: const TextStyle(
-                                    color: Color(0xFF14523D),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
-                ),
-
-                // Diagonal confidential watermark overlay
-                if (_doc.watermark.enabled)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Center(
-                        child: Transform.rotate(
-                          angle: -0.52,
-                          child: Text(
-                            _doc.watermark.text,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2.2,
-                              color: const Color(0xFF334155).withValues(alpha: 0.11),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Freehand Loki Draw / Annotation Vector Layer
-                Positioned.fill(
-                  child: IgnorePointer(
-                    ignoring: _activeTool != _EditorTool.lokiDraw,
-                    child: GestureDetector(
-                      onPanStart: (d) {
-                        _pushUndoSnapshot();
-                        setState(() {
-                          page.strokes = [
-                            ...page.strokes,
-                            InkStroke(
-                              points: [d.localPosition],
-                              color: _lokiBrushColor,
-                              strokeWidth: _lokiStrokeWidth,
-                            ),
-                          ];
-                        });
-                      },
-                      onPanUpdate: (d) {
-                        setState(() {
-                          page.strokes.last.points.add(d.localPosition);
-                        });
-                      },
-                      child: CustomPaint(
-                        painter: _VectorInkPainter(strokes: page.strokes),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Page Number Footer Pill
-                Positioned(
-                  bottom: 10,
-                  right: 14,
-                  child: IgnorePointer(
-                    child: Text(
-                      '${page.pageNumber} / ${_doc.pages.length}',
-                      style: LiquidGlassTheme.monoMeta(
-                        size: 10.5,
-                        color: LiquidGlassTheme.paperSubtle,
-                      ),
-                    ),
+                ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${page.pageNumber}',
+                    style: LiquidGlassTheme.metaText(size: 10.5, color: LiquidGlassTheme.textMuted),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+
+          if (_doc.watermark.enabled)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Center(
+                  child: Transform.rotate(
+                    angle: -0.5,
+                    child: Text(
+                      _doc.watermark.text,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                        color: const Color(0xFF475569).withValues(alpha: 0.11),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Freehand Loki Draw / Pen Layer
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: _activeTool != _EditorTool.lokiDraw,
+              child: GestureDetector(
+                onPanStart: (d) {
+                  _pushUndoSnapshot();
+                  setState(() {
+                    page.strokes = [
+                      ...page.strokes,
+                      InkStroke(
+                        points: [d.localPosition],
+                        color: _lokiBrushColor,
+                        strokeWidth: _lokiStrokeWidth,
+                      ),
+                    ];
+                  });
+                },
+                onPanUpdate: (d) {
+                  setState(() => page.strokes.last.points.add(d.localPosition));
+                },
+                child: CustomPaint(painter: _VectorInkPainter(strokes: page.strokes)),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -742,7 +828,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
           _pushUndoSnapshot();
           setState(() {
             p.highlightColor = p.highlightColor == null
-                ? LiquidGlassTheme.spideyCrimson.withValues(alpha: 0.22)
+                ? LiquidGlassTheme.spideyCrimson.withValues(alpha: 0.18)
                 : null;
           });
           return;
@@ -751,102 +837,122 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
           _editParagraphDialog(p);
           return;
         }
-        setState(() {
-          _selectedParagraphId = isSelected ? null : p.id;
-        });
+        setState(() => _selectedParagraphId = isSelected ? null : p.id);
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isSelected)
-            Container(
-              margin: const EdgeInsets.only(bottom: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0E1726),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                  ),
-                ],
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: double.infinity,
+                margin: EdgeInsets.only(bottom: p.isHeading ? 8 : 10),
+                padding: isSelected || p.highlightColor != null
+                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
+                    : EdgeInsets.zero,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? LiquidGlassTheme.selectionBlue
+                      : p.highlightColor,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  p.text,
+                  textAlign: p.isHeading && p.text.length > 45
+                      ? TextAlign.center
+                      : TextAlign.justify,
+                  style: p.isHeading
+                      ? LiquidGlassTheme.paperHeading(
+                          size: _mobileReflow ? p.fontSize + 1.0 : p.fontSize,
+                        )
+                      : LiquidGlassTheme.paperBody(
+                          size: _mobileReflow ? p.fontSize + 0.8 : p.fontSize,
+                        ),
+                ),
               ),
+              if (isSelected) ...[
+                // Round blue drag handles matching Reference Image 2
+                Positioned(
+                  left: -5,
+                  top: 12,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: const BoxDecoration(
+                      color: LiquidGlassTheme.selectionHandle,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: -5,
+                  bottom: 6,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: const BoxDecoration(
+                      color: LiquidGlassTheme.selectionHandle,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (isSelected)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LiquidGlassSurface(
+                borderRadius: 20,
+                blurSigma: 20,
+                elevation: 6,
+                tintColor: const Color(0xF5F6FAFD),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _tooltipBtn('Edit Text', () => _editParagraphDialog(p)),
+                      _tooltipSep(),
+                      _tooltipBtn('Highlight', () {
+                        _pushUndoSnapshot();
+                        setState(() {
+                          p.highlightColor = p.highlightColor == null
+                              ? LiquidGlassTheme.spideyCrimson.withValues(alpha: 0.18)
+                              : null;
+                        });
+                      }),
+                      _tooltipSep(),
+                      _tooltipBtn('Comment', () {
+                        setState(() => p.comment = 'Pinned note');
+                        _showGlassToast('Comment added');
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (p.comment != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _tooltipAction('Edit Text', () => _editParagraphDialog(p)),
-                  _tooltipDivider(),
-                  _tooltipAction('Highlight', () {
-                    _pushUndoSnapshot();
-                    setState(() {
-                      p.highlightColor = p.highlightColor == null
-                          ? LiquidGlassTheme.spideyCrimson.withValues(alpha: 0.22)
-                          : null;
-                    });
-                  }),
-                  _tooltipDivider(),
-                  _tooltipAction('Comment', () {
-                    setState(() => p.comment = 'Reviewed in Jarvis Editor');
-                    _showGlassToast('Comment pinned to paragraph');
-                  }),
+                  const Icon(Icons.comment_outlined, size: 12, color: LiquidGlassTheme.arcCyan),
+                  const SizedBox(width: 4),
+                  Text(p.comment!, style: const TextStyle(fontSize: 10.5, color: LiquidGlassTheme.arcCyan)),
                 ],
               ),
             ),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: double.infinity,
-            margin: EdgeInsets.only(bottom: p.isHeading ? 10 : 12),
-            padding: isSelected || p.highlightColor != null
-                ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
-                : EdgeInsets.zero,
-            decoration: BoxDecoration(
-              color: p.highlightColor,
-              borderRadius: BorderRadius.circular(8),
-              border: isSelected
-                  ? Border.all(
-                      color: LiquidGlassTheme.arcCyan,
-                      width: 1.4,
-                    )
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.text,
-                  style: TextStyle(
-                    color: p.color,
-                    fontSize: _mobileReflow ? p.fontSize + 1.0 : p.fontSize,
-                    fontWeight: p.isHeading ? FontWeight.w700 : FontWeight.w400,
-                    height: p.isHeading ? 1.25 : 1.56,
-                    letterSpacing: p.isHeading ? -0.3 : 0.0,
-                  ),
-                ),
-                if (p.comment != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.comment_outlined, size: 12, color: Color(0xFF0E7490)),
-                        const SizedBox(width: 4),
-                        Text(
-                          p.comment!,
-                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF0E7490)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _tooltipAction(String label, VoidCallback onTap) {
+  Widget _tooltipBtn(String label, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Padding(
@@ -854,7 +960,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
         child: Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 11.2,
             fontWeight: FontWeight.w600,
             color: LiquidGlassTheme.textPrimary,
           ),
@@ -863,74 +969,77 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     );
   }
 
-  Widget _tooltipDivider() => Container(
+  Widget _tooltipSep() => Container(
         width: 1,
         height: 12,
-        color: Colors.white.withValues(alpha: 0.18),
+        color: LiquidGlassTheme.pageDivider,
       );
 
-  /// State 2: Compact 2x4 Grid of Themed Liquid-Glass Tiles + Formatting Sub-Dock.
-  Widget _buildJarvisEditorTray(Offset tilt) {
+  /// Reference Image 2 Bottom Sheet:
+  /// Category Pills (Text | Markup | Convert | Pages | Security)
+  /// + 2x4 Frosted White Tiles with Circular Pop-Culture Micro-Badges (including Loki!)
+  /// + Slim Formatting Sub-Dock
+  Widget _buildJarvisEditorSheet(double botInset, Offset tilt) {
     return LiquidGlassSurface(
-      borderRadius: 34,
-      blurSigma: 35,
+      borderRadius: 30,
+      blurSigma: 32,
+      elevation: 18,
       tiltOffset: tilt,
-      tintColor: const Color(0xCC0D1523),
-      refractionColor: _activeTool == _EditorTool.lokiDraw
-          ? LiquidGlassTheme.lokiEmerald
-          : LiquidGlassTheme.arcCyan,
-      refractionOpacity: 0.14,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+      tintColor: const Color(0xE8EAF2F8),
+      borderColor: Colors.white.withValues(alpha: 0.92),
+      padding: EdgeInsets.fromLTRB(12, 12, 12, botInset + 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Row 1
+          // Row 0: Category Tabs
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _catTab('Text', _EditorCategory.text),
+                _catTab('Markup', _EditorCategory.markup),
+                _catTab('Convert', _EditorCategory.convert),
+                _catTab('Pages', _EditorCategory.pages),
+                _catTab('Security', _EditorCategory.security),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Row 1: 4 Tiles
           Row(
             children: [
-              _featureTile(
+              _editorTile(
                 label: 'Edit Text',
-                tint: LiquidGlassTheme.starkAmber,
-                emblem: const ArcReactorEmblem(
-                  size: 16,
-                  animate: false,
-                  compact: true,
-                  tint: LiquidGlassTheme.starkAmber,
-                ),
                 icon: Icons.edit_note_rounded,
+                badge: const CircularMicroBadge(
+                  size: 22,
+                  backgroundColor: Color(0xFF1F4E78),
+                  child: ArcReactorEmblem(size: 18, animate: false, compact: true),
+                ),
                 active: _activeTool == _EditorTool.editText,
                 onTap: () => setState(() => _activeTool = _EditorTool.editText),
               ),
               const SizedBox(width: 8),
-              _featureTile(
+              _editorTile(
                 label: 'Add Text',
-                tint: LiquidGlassTheme.steelCyan,
-                emblem: const Text(
-                  'T+',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: LiquidGlassTheme.steelCyan,
-                  ),
-                ),
                 icon: Icons.text_fields_rounded,
                 active: _activeTool == _EditorTool.addText,
                 onTap: _addTextBlock,
               ),
               const SizedBox(width: 8),
-              _featureTile(
+              _editorTile(
                 label: 'Highlight',
-                tint: LiquidGlassTheme.spideyCrimson,
-                emblem: const SpiderWebEmblem(size: 15),
                 icon: Icons.border_color_rounded,
+                badge: const SpiderWebEmblem(size: 22),
                 active: _activeTool == _EditorTool.highlight,
                 onTap: () => setState(() => _activeTool = _EditorTool.highlight),
               ),
               const SizedBox(width: 8),
-              _featureTile(
-                label: 'Draw / Create',
-                tint: LiquidGlassTheme.lokiEmerald,
-                emblem: const LokiHelmEmblem(size: 16),
-                icon: Icons.gesture_rounded,
+              _editorTile(
+                label: 'Draw / Pen',
+                icon: Icons.draw_rounded,
+                badge: const LokiHelmEmblem(size: 22),
                 active: _activeTool == _EditorTool.lokiDraw,
                 onTap: () => showLiquidGlassSheet(
                   context: context,
@@ -954,14 +1063,14 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
             ],
           ),
           const SizedBox(height: 8),
-          // Row 2
+
+          // Row 2: 4 Tiles
           Row(
             children: [
-              _featureTile(
-                label: 'Transform',
-                tint: LiquidGlassTheme.omnitrixGreen,
-                emblem: const OmnitrixEmblem(size: 15),
+              _editorTile(
+                label: 'Format Swap',
                 icon: Icons.swap_horiz_rounded,
+                badge: const OmnitrixEmblem(size: 22),
                 active: false,
                 onTap: () => showLiquidGlassSheet(
                   context: context,
@@ -970,11 +1079,10 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
                 ),
               ),
               const SizedBox(width: 8),
-              _featureTile(
+              _editorTile(
                 label: 'Compress',
-                tint: LiquidGlassTheme.thorStorm,
-                emblem: const MjolnirEmblem(size: 15),
-                icon: Icons.compress_rounded,
+                icon: Icons.filter_center_focus_rounded,
+                badge: const MjolnirEmblem(size: 22),
                 active: false,
                 onTap: () => showLiquidGlassSheet(
                   context: context,
@@ -983,20 +1091,16 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
                     document: _doc,
                     onCompressed: (newSize) {
                       setState(() => _doc.fileSizeBytes = newSize);
-                      _showGlassToast(
-                        'Compressed to ${_doc.formattedSize}',
-                        accent: LiquidGlassTheme.thorStorm,
-                      );
+                      _showGlassToast('Compressed to ${_doc.formattedSize}');
                     },
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              _featureTile(
+              _editorTile(
                 label: 'OCR / Scan',
-                tint: LiquidGlassTheme.pokeCrimson,
-                emblem: const PokeballEmblem(size: 15),
-                icon: Icons.document_scanner_rounded,
+                icon: Icons.document_scanner_outlined,
+                badge: const PokeballEmblem(size: 22),
                 active: false,
                 onTap: () => showLiquidGlassSheet(
                   context: context,
@@ -1013,11 +1117,10 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
                 ),
               ),
               const SizedBox(width: 8),
-              _featureTile(
+              _editorTile(
                 label: 'Sign & Seal',
-                tint: LiquidGlassTheme.doomEmerald,
-                emblem: const DoomCrestEmblem(size: 15),
-                icon: Icons.verified_user_outlined,
+                icon: Icons.draw_outlined,
+                badge: const DoomCrestEmblem(size: 22),
                 active: false,
                 onTap: () => showLiquidGlassSheet(
                   context: context,
@@ -1041,104 +1144,77 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
                           _doc.isEncrypted = true;
                         }
                       });
-                      _showGlassToast(
-                        'Security seal applied',
-                        accent: LiquidGlassTheme.doomEmerald,
-                      );
+                      _showGlassToast('Security seal applied');
                     },
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Formatting Sub-Dock
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            ),
+          const SizedBox(height: 12),
+
+          // Row 3: Slim Formatting Sub-Dock (exact reference layout)
+          FittedBox(
+            fit: BoxFit.scaleDown,
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                GestureDetector(
+                _dockPill(
+                  Text('${_currentFontSize.round()}pt',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
                   onTap: () => setState(() {
                     _currentFontSize = _currentFontSize >= 18 ? 11 : _currentFontSize + 1;
                     for (final p in _currentPage.paragraphs) {
                       if (!p.isHeading) p.fontSize = _currentFontSize;
                     }
                   }),
-                  child: Text(
-                    '${_currentFontSize.round()}pt',
-                    style: LiquidGlassTheme.monoMeta(
-                      color: LiquidGlassTheme.textPrimary,
-                      size: 11,
-                    ),
-                  ),
                 ),
-                const SizedBox(width: 8),
-                GestureDetector(
+                const SizedBox(width: 6),
+                _dockPill(
+                  Text(_currentFontFamily,
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
                   onTap: () => setState(() {
                     _currentFontFamily =
-                        _currentFontFamily == 'Inter' ? 'Mono' : 'Inter';
+                        _currentFontFamily == 'Arial / Inter' ? 'Serif' : 'Arial / Inter';
                   }),
-                  child: Text(
-                    _currentFontFamily,
-                    style: const TextStyle(fontSize: 11, color: LiquidGlassTheme.textSecondary),
-                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () => setState(() {
-                    _currentTextColor = _currentTextColor == LiquidGlassTheme.paperInk
+                    _currentTextColor = _currentTextColor == const Color(0xFF14181F)
                         ? LiquidGlassTheme.lokiEmerald
-                        : LiquidGlassTheme.paperInk;
+                        : const Color(0xFF14181F);
                   }),
-                  child: Container(
-                    width: 15,
-                    height: 15,
-                    decoration: BoxDecoration(
-                      color: _currentTextColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white70, width: 1.2),
-                    ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2),
+                    child: RainbowColorWheel(size: 28),
                   ),
                 ),
-                const Spacer(),
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _undoStack.isEmpty ? null : _undo,
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: Icon(
-                      Icons.undo_rounded,
-                      size: 17,
-                      color: _undoStack.isEmpty
-                          ? Colors.white24
-                          : LiquidGlassTheme.textPrimary,
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                _dockCircle(
+                  Icons.undo_rounded,
+                  enabled: _undoStack.isNotEmpty,
+                  onTap: _undo,
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _redoStack.isEmpty ? null : _redo,
-                  child: Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: Icon(
-                      Icons.redo_rounded,
-                      size: 17,
-                      color: _redoStack.isEmpty
-                          ? Colors.white24
-                          : LiquidGlassTheme.textPrimary,
-                    ),
-                  ),
+                const SizedBox(width: 6),
+                _dockCircle(
+                  Icons.redo_rounded,
+                  enabled: _redoStack.isNotEmpty,
+                  onTap: _redo,
                 ),
-                const SizedBox(width: 4),
-                GestureDetector(
+                const SizedBox(width: 6),
+                _dockPill(
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Jarvis AI Assist',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
+                      SizedBox(width: 4),
+                      Icon(Icons.auto_awesome, size: 13, color: LiquidGlassTheme.arcCyan),
+                    ],
+                  ),
                   onTap: () => showLiquidGlassSheet(
                     context: context,
-                    refractionColor: LiquidGlassTheme.arcCyan,
                     child: JarvisAssistSheet(
                       page: _currentPage,
                       onInsertText: (text) {
@@ -1148,29 +1224,11 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
                             DocumentParagraph(
                               id: 'ai-${DateTime.now().microsecondsSinceEpoch}',
                               text: text,
-                              fontSize: 12.2,
+                              fontSize: 11.8,
                             ),
                           );
                         });
                       },
-                    ),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: const Text(
-                      'Jarvis AI ✦',
-                      style: TextStyle(
-                        fontSize: 10.2,
-                        fontWeight: FontWeight.w600,
-                        color: LiquidGlassTheme.arcCyan,
-                      ),
                     ),
                   ),
                 ),
@@ -1182,63 +1240,136 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     );
   }
 
-  Widget _featureTile({
+  Widget _catTab(String label, _EditorCategory cat) {
+    final active = _activeCategory == cat;
+    return GestureDetector(
+      onTap: () => _onCategoryTap(cat),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: active ? LiquidGlassTheme.activePillFill : Colors.transparent,
+          border: active
+              ? Border.all(color: LiquidGlassTheme.activePillBorder, width: 1)
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            color: active
+                ? LiquidGlassTheme.textPrimary
+                : LiquidGlassTheme.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _editorTile({
     required String label,
-    required Color tint,
-    required Widget emblem,
     required IconData icon,
     required bool active,
     required VoidCallback onTap,
+    Widget? badge,
   }) {
     return Expanded(
-      child: LiquidRippleLayer(
-        borderRadius: LiquidGlassTheme.tileRadius,
-        rippleColor: tint,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 66,
-          padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(LiquidGlassTheme.tileRadius),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                tint.withValues(alpha: active ? 0.30 : 0.14),
-                Colors.white.withValues(alpha: active ? 0.08 : 0.03),
-              ],
-            ),
-            border: Border.all(
-              color: active
-                  ? tint.withValues(alpha: 0.85)
-                  : tint.withValues(alpha: 0.28),
-              width: active ? 1.4 : 0.9,
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(top: 0, right: 0, child: emblem),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          LiquidRippleLayer(
+            borderRadius: LiquidGlassTheme.tileRadius,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 70,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: active
+                    ? const Color(0xFFE1F2FC)
+                    : LiquidGlassTheme.glassTile,
+                borderRadius: BorderRadius.circular(LiquidGlassTheme.tileRadius),
+                border: Border.all(
+                  color: active ? LiquidGlassTheme.arcCyan : Colors.white,
+                  width: active ? 1.5 : 1.1,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: LiquidGlassTheme.shadowTint,
+                    blurRadius: 8,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 19, color: Colors.white.withValues(alpha: 0.92)),
+                  Icon(icon, size: 22, color: const Color(0xFF283A4E)),
+                  const SizedBox(height: 6),
                   Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9.8,
+                      fontSize: 10.6,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
                       color: LiquidGlassTheme.textPrimary,
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
+          if (badge != null)
+            Positioned(
+              top: -5,
+              right: -3,
+              child: IgnorePointer(child: badge),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dockPill(Widget child, {required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: const [
+            BoxShadow(color: LiquidGlassTheme.shadowTint, blurRadius: 5, offset: Offset(0, 2)),
+          ],
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _dockCircle(IconData icon, {required bool enabled, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.88),
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: const [
+            BoxShadow(color: LiquidGlassTheme.shadowTint, blurRadius: 5, offset: Offset(0, 2)),
+          ],
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: enabled ? LiquidGlassTheme.textPrimary : LiquidGlassTheme.textMuted.withValues(alpha: 0.5),
         ),
       ),
     );

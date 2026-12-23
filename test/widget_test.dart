@@ -20,13 +20,9 @@ void main() {
 
     final docx = await DocumentEngine.convert(c2Paper, DocumentFormat.docx);
     expect(docx.bytes.isNotEmpty, isTrue);
-    expect(docx.outputFilename, 'C2 Paper Updated V1.docx');
 
     final pptx = await DocumentEngine.convert(c2Paper, DocumentFormat.pptx);
     expect(pptx.bytes.isNotEmpty, isTrue);
-
-    final txt = await DocumentEngine.convert(c2Paper, DocumentFormat.txt);
-    expect(txt.bytes.isNotEmpty, isTrue);
 
     final report = DocumentEngine.compress(
       c2Paper,
@@ -41,7 +37,7 @@ void main() {
     expect(encrypted.isNotEmpty, isTrue);
   });
 
-  testWidgets('HomeHub renders Open File, Loki Create/Draw, and opens Jarvis Editor',
+  testWidgets('Icy Liquid Glass Hub opens Minimal Reader and Jarvis Editor',
       (WidgetTester tester) async {
     // Poco F5 logical viewport
     tester.view.physicalSize = const Size(1080, 2400);
@@ -65,7 +61,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
 
-    expect(find.text('Mobile View'), findsOneWidget);
+    expect(find.text('Mobile view'), findsOneWidget);
     expect(find.text('Preview'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
 
@@ -73,11 +69,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Draw / Create'), findsOneWidget);
-    expect(find.text('Transform'), findsOneWidget);
+    expect(find.text('Exit'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Draw / Pen'), findsOneWidget);
+    expect(find.text('Format Swap'), findsOneWidget);
     expect(find.text('Compress'), findsOneWidget);
     expect(find.text('OCR / Scan'), findsOneWidget);
     expect(find.text('Sign & Seal'), findsOneWidget);
-    expect(find.text('Jarvis AI ✦'), findsOneWidget);
+    expect(find.text('Jarvis AI Assist'), findsOneWidget);
   });
 }

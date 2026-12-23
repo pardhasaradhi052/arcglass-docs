@@ -17,11 +17,12 @@ import '../models/document_model.dart';
 /// - Converting between PDF ⇄ DOCX ⇄ PPTX ⇄ TXT ⇄ Image
 /// - Target-size compression (DPI, image quality, font subsetting)
 /// - AES-256 encryption/decryption
-/// - On-device OCR searchable text layer simulation & extraction
+/// - On-device OCR searchable text layer extraction
 class DocumentEngine {
   DocumentEngine._();
 
-  /// Creates the initial rich sample documents for standalone app drawer launch.
+  /// Creates the initial sample library featuring the academic paper from the
+  /// reference screenshots ("C2 Paper Updated V1.pdf").
   static List<DocumentModel> createSampleLibrary() {
     final now = DateTime.now();
     return [
@@ -29,7 +30,7 @@ class DocumentEngine {
         id: 'doc-c2-paper',
         title: 'C2 Paper Updated V1.pdf',
         format: DocumentFormat.pdf,
-        fileSizeBytes: 2483200,
+        fileSizeBytes: 4404019, // 4.2 MB
         lastModified: now.subtract(const Duration(minutes: 12)),
         pages: [
           DocumentPage(
@@ -37,33 +38,40 @@ class DocumentEngine {
             paragraphs: [
               DocumentParagraph(
                 id: 'p1-h',
-                text: 'Adaptive Fluid Interfaces & High-Refresh Tactile Physics',
+                text:
+                    'Intelligent Partial Shading Detection and GMPP Prediction in Photovoltaic Systems Using Random Forest Machine Learning',
                 isHeading: true,
-                fontSize: 19,
+                fontSize: 16.5,
               ),
               DocumentParagraph(
                 id: 'p1-b1',
                 text:
-                    'Abstract — This paper presents a unified spring-damped rendering pipeline tailored for 120Hz LTPO and OLED mobile displays. By coupling a critically underdamped harmonic oscillator (ζ = 0.85, ω = 28 rad/s) with real-time Gaussian refraction, floating interface chrome responds instantaneously to gesture momentum without visual jitter.',
-                fontSize: 12.5,
-              ),
-              DocumentParagraph(
-                id: 'p1-h2',
-                text: '1. Introduction & Zero-Gravity Depth Model',
-                isHeading: true,
-                fontSize: 15,
+                    'Abstract: Partial shading is a major challenge in photovoltaic (PV) systems, as it reduces power generation and creates multiple peaks in the power-voltage characteristics, making global maximum power point (GMPP) identification difficult. This paper presents a machine learning based approach for partial shading classification and GMPP prediction in a 5×5 photovoltaic array using Random Forest algorithms. A MATLAB-based PV model is developed to generate a dataset containing 500 samples representing five operating conditions, with 100 samples per class.',
+                fontSize: 11.8,
               ),
               DocumentParagraph(
                 id: 'p1-b2',
                 text:
-                    'Conventional document viewers treat navigation bars as rigid static planes that abruptly snap into view. Our zero-gravity depth model suspends reading chrome along the z-axis using accelerometer-coupled micro-shadows and a 1dp translucent perimeter highlight rim.',
-                fontSize: 12.5,
+                    'Keywords: Photovoltaic System, Partial Shading, Global Maximum Power Point, Random Forest Regressor, Machine Learning, Irradiance Classification.',
+                fontSize: 11.2,
+              ),
+              DocumentParagraph(
+                id: 'p1-h2',
+                text: '1. INTRODUCTION',
+                isHeading: true,
+                fontSize: 13.5,
               ),
               DocumentParagraph(
                 id: 'p1-b3',
                 text:
-                    'Key benchmarks measured on Snapdragon 7+ Gen 2 hardware confirm sub-4.2ms frame composition under continuous scroll, maintaining locked 120Hz responsiveness across multi-page vector PDFs, DOCX layouts, and slide decks.',
-                fontSize: 12.5,
+                    'Solar photovoltaic (PV) systems have gained significant attention as a renewable energy technology due to their clean energy generation, modular structure, and potential for sustainable electricity production. Accurate modelling and performance evaluation of PV systems are essential for improving energy conversion efficiency and ensuring reliable operation under varying environmental conditions [1], [2].',
+                fontSize: 11.8,
+              ),
+              DocumentParagraph(
+                id: 'p1-b4',
+                text:
+                    'However, the performance of PV arrays is significantly affected by non-uniform solar irradiance caused by nearby buildings, trees, clouds, dust accumulation, and other environmental obstructions. Resulting mismatch losses create multiple local peaks in the P–V curve, causing conventional MPPT trackers to stall before reaching the true Global Maximum Power Point (GMPP).',
+                fontSize: 11.8,
               ),
             ],
           ),
@@ -72,33 +80,21 @@ class DocumentEngine {
             paragraphs: [
               DocumentParagraph(
                 id: 'p2-h1',
-                text: '2. Multi-Format On-Device Conversion Matrix',
+                text: '2. METHODOLOGY & DATASET DESIGN',
                 isHeading: true,
-                fontSize: 15,
+                fontSize: 13.5,
               ),
               DocumentParagraph(
                 id: 'p2-b1',
                 text:
-                    'All format transformations operate strictly offline to preserve document privacy. PDF structures are parsed into semantic text runs and embedded raster streams, allowing direct round-trip export to DOCX, PPTX, TXT, PNG, and JPEG.',
-                fontSize: 12.5,
+                    'Different array configurations, including Series-Parallel (SP), Total-Cross-Tied (TCT), and hybrid topologies, were evaluated under non-uniform irradiance. A total of 29 input features—comprising 25 individual irradiance measurements and four statistical descriptors—are extracted for model training using an 80/20 stratified split (400 training and 100 testing samples).',
+                fontSize: 11.8,
               ),
               DocumentParagraph(
                 id: 'p2-b2',
                 text:
-                    'Target-size compression applies adaptive DPI scaling, font subsetting, and chroma subsampling so large research papers shrink below email or portal thresholds without degrading crisp vector typography.',
-                fontSize: 12.5,
-              ),
-              DocumentParagraph(
-                id: 'p2-h2',
-                text: '3. Security, Redaction & Cryptographic Seals',
-                isHeading: true,
-                fontSize: 15,
-              ),
-              DocumentParagraph(
-                id: 'p2-b3',
-                text:
-                    'Sensitive payloads are wrapped with AES-256-CBC encryption derived from user passphrases via SHA-256 key stretching. Handwritten signatures, vector redaction regions, and translucent watermarks bake directly into the exported PDF layer.',
-                fontSize: 12.5,
+                    'Two machine learning models, namely Random Forest Classifier and Random Forest Regressor, were implemented in Python. The classification model achieved an accuracy of 98.2%, while the regression model yielded a mean absolute error (MAE) of 3.6435 W, root mean squared error (RMSE) of 5.0041 W, and coefficient of determination (R²) of 0.9528.',
+                fontSize: 11.8,
               ),
             ],
           ),
@@ -107,21 +103,15 @@ class DocumentEngine {
             paragraphs: [
               DocumentParagraph(
                 id: 'p3-h1',
-                text: '4. Evaluation Summary & Future Work',
+                text: '3. CONCLUSION & FUTURE WORK',
                 isHeading: true,
-                fontSize: 15,
+                fontSize: 13.5,
               ),
               DocumentParagraph(
                 id: 'p3-b1',
                 text:
-                    'Participants reported 34% lower visual fatigue during long-form reading when minimal reader mode automatically dismissed floating controls on single tap. Contextual editing docks reduced tool-switching time by half.',
-                fontSize: 12.5,
-              ),
-              DocumentParagraph(
-                id: 'p3-b2',
-                text:
-                    'Future iterations will expand neural OCR accuracy on handwritten diagrams, integrate stylus pressure curves for freehand annotation layers, and support collaborative encrypted review snapshots.',
-                fontSize: 12.5,
+                    'The results demonstrate the capability of Random Forest ensembles to identify PV partial shading conditions and accurately estimate GMPP values in real time. Future iterations will incorporate embedded edge inference and adaptive dynamic reconfiguration strategies for residential microgrids.',
+                fontSize: 11.8,
               ),
             ],
           ),
@@ -141,19 +131,19 @@ class DocumentEngine {
                 id: 'ab-h1',
                 text: 'Project ArcGlass — Mobile Architecture Brief',
                 isHeading: true,
-                fontSize: 18,
+                fontSize: 16.5,
               ),
               DocumentParagraph(
                 id: 'ab-b1',
                 text:
-                    'Objective: Deliver a unified offline document reader, editor, and converter engineered for Android API 34+ (120Hz OLED tuned) and iOS with tactile Liquid Glass micro-interactions.',
-                fontSize: 12.5,
+                    'Objective: Deliver a unified offline document reader, editor, and converter engineered for Android API 34+ (120Hz OLED tuned) and iOS with tactile icy Liquid Glass micro-interactions.',
+                fontSize: 12,
               ),
               DocumentParagraph(
                 id: 'ab-b2',
                 text:
-                    'Standalone App Drawer Flow: Launching directly opens the editor hub where users select any PDF, Word, PowerPoint, Markdown, or image file—or invoke Loki Create/Draw to start a blank sketch or document canvas.',
-                fontSize: 12.5,
+                    'Standalone App Drawer Flow: Launching directly opens the editor hub where users select any PDF, Word, PowerPoint, Markdown, or image file—or invoke Loki Create / Draw to start a blank sketch or document canvas.',
+                fontSize: 12,
               ),
             ],
           ),
@@ -173,30 +163,13 @@ class DocumentEngine {
                 id: 'zg-h1',
                 text: 'Slide 1 • Zero-Gravity Design Language',
                 isHeading: true,
-                fontSize: 19,
+                fontSize: 16.5,
               ),
               DocumentParagraph(
                 id: 'zg-b1',
                 text:
-                    '• Frosted satin blur radius: 35dp\n• Highlight rim: 1dp translucent perimeter glow\n• Physics: ζ = 0.85, ω = 28 rad/s spring damper\n• Micro-motifs: Stark, Loki, Spider-Man, Omnitrix, Thor, Pokémon, Doom',
-                fontSize: 13,
-              ),
-            ],
-          ),
-          DocumentPage(
-            pageNumber: 2,
-            paragraphs: [
-              DocumentParagraph(
-                id: 'zg-h2',
-                text: 'Slide 2 • Performance Targets',
-                isHeading: true,
-                fontSize: 19,
-              ),
-              DocumentParagraph(
-                id: 'zg-b2',
-                text:
-                    '• Poco F5 120Hz frame budget: < 8.3ms\n• Offline conversion matrix: Zero cloud uploads\n• AES-256 local encryption & watermarking',
-                fontSize: 13,
+                    '• Icy frosted blur with 1dp crisp white highlight rim\n• Physics: ζ = 0.85, ω = 28 rad/s spring damper\n• Micro-badges: Stark, Loki, Spider-Man, Omnitrix, Thor, Pokémon, Doom',
+                fontSize: 12.2,
               ),
             ],
           ),
@@ -214,15 +187,15 @@ class DocumentEngine {
             paragraphs: [
               DocumentParagraph(
                 id: 'fn-h1',
-                text: '# Release Checklist',
+                text: 'Release Checklist',
                 isHeading: true,
-                fontSize: 18,
+                fontSize: 16,
               ),
               DocumentParagraph(
                 id: 'fn-b1',
                 text:
                     '- Verify single-tap borderless reader dismissal.\n- Tune Loki emerald-gold draw canvas ink smoothing.\n- Confirm DOCX/PPTX offline parser handles nested XML.\n- Validate target-size compressor output under 500 KB.',
-                fontSize: 12.5,
+                fontSize: 12,
               ),
             ],
           ),
@@ -253,14 +226,14 @@ class DocumentEngine {
               id: 'new-h1',
               text: cleanTitle.replaceAll('.${format.extension}', ''),
               isHeading: true,
-              fontSize: 18,
+              fontSize: 16.5,
             ),
             DocumentParagraph(
               id: 'new-b1',
               text: initialText.isEmpty
-                  ? 'Tap any line to edit text, or use the Loki Draw & Create tool to sketch freehand emerald-gold annotations onto this canvas.'
+                  ? 'Tap any block to edit text, or select Draw / Pen (Loki) to sketch freehand annotations onto this canvas.'
                   : initialText,
-              fontSize: 13,
+              fontSize: 12,
             ),
           ],
           strokes: [],
@@ -296,8 +269,9 @@ class DocumentEngine {
               paragraphs: [
                 DocumentParagraph(
                   id: 'img-cap',
-                  text: 'Image loaded (${format.label}). Use OCR / Scan to extract editable text or Loki Draw to annotate directly.',
-                  fontSize: 12,
+                  text:
+                      'Image loaded (${format.label}). Use OCR / Scan to extract editable text or Loki Draw / Pen to annotate directly.',
+                  fontSize: 11.8,
                 ),
               ],
               strokes: [],
@@ -349,7 +323,7 @@ class DocumentEngine {
                 id: 'docx-$idx',
                 text: text.trim(),
                 isHeading: idx == 0,
-                fontSize: idx == 0 ? 18 : 12.5,
+                fontSize: idx == 0 ? 16 : 11.8,
               ),
             );
             idx++;
@@ -379,7 +353,7 @@ class DocumentEngine {
       id: id,
       title: title,
       format: DocumentFormat.docx,
-      text: 'DOCX document loaded ($title). Content is ready for inspection, annotation, and offline PDF conversion.',
+      text: 'DOCX document loaded ($title). Ready for editing and offline PDF conversion.',
       byteSize: bytes.length,
     );
   }
@@ -413,13 +387,13 @@ class DocumentEngine {
                 id: 'slide-$i-h',
                 text: 'Slide ${i + 1}${lines.isNotEmpty ? ' • ${lines.first}' : ''}',
                 isHeading: true,
-                fontSize: 17,
+                fontSize: 15.5,
               ),
               ...lines.skip(1).toList().asMap().entries.map(
                     (e) => DocumentParagraph(
                       id: 'slide-$i-${e.key}',
                       text: e.value,
-                      fontSize: 12.5,
+                      fontSize: 11.8,
                     ),
                   ),
             ],
@@ -444,7 +418,7 @@ class DocumentEngine {
       id: id,
       title: title,
       format: DocumentFormat.pptx,
-      text: 'Presentation loaded ($title). Slides ready for viewing, notes, and offline export.',
+      text: 'Presentation loaded ($title). Slides ready for viewing and offline export.',
       byteSize: bytes.length,
     );
   }
@@ -469,7 +443,7 @@ class DocumentEngine {
           id: 'txt-$i',
           text: chunks[i],
           isHeading: isHead,
-          fontSize: isHead ? 17 : 12.5,
+          fontSize: isHead ? 15.5 : 11.8,
         ),
       );
     }
@@ -497,7 +471,6 @@ class DocumentEngine {
     required String title,
     required Uint8List bytes,
   }) {
-    // Extract readable ASCII text strings from PDF stream where available
     final raw = latin1.decode(bytes, allowInvalid: true);
     final matches = RegExp(r'\(([^()]{6,120})\)').allMatches(raw);
     final extracted = <String>[];
@@ -505,7 +478,7 @@ class DocumentEngine {
       final s = m.group(1)?.replaceAll(RegExp(r'[^\x20-\x7E]'), '').trim() ?? '';
       if (s.length >= 8 && RegExp(r'[A-Za-z]{3,}').hasMatch(s)) {
         extracted.add(s);
-        if (extracted.length >= 12) break;
+        if (extracted.length >= 16) break;
       }
     }
 
@@ -525,13 +498,13 @@ class DocumentEngine {
                     id: 'pdf-h',
                     text: title.replaceAll('.pdf', ''),
                     isHeading: true,
-                    fontSize: 18,
+                    fontSize: 16,
                   ),
                   ...extracted.asMap().entries.map(
                         (e) => DocumentParagraph(
                           id: 'pdf-${e.key}',
                           text: e.value,
-                          fontSize: 12.5,
+                          fontSize: 11.8,
                         ),
                       ),
                 ]
@@ -540,13 +513,13 @@ class DocumentEngine {
                     id: 'pdf-h',
                     text: title,
                     isHeading: true,
-                    fontSize: 18,
+                    fontSize: 16,
                   ),
                   DocumentParagraph(
                     id: 'pdf-b1',
                     text:
                         'PDF loaded locally (${(bytes.length / 1024).toStringAsFixed(1)} KB). Ready for annotation, OCR scanning, AES-256 sealing, and offline conversion.',
-                    fontSize: 12.5,
+                    fontSize: 11.8,
                   ),
                 ],
           strokes: [],
@@ -556,8 +529,7 @@ class DocumentEngine {
     );
   }
 
-  /// Generates a real offline PDF byte buffer from a [DocumentModel],
-  /// including watermarks and embedded images.
+  /// Generates a real offline PDF byte buffer from a [DocumentModel].
   static Future<Uint8List> exportToPdf(DocumentModel doc) async {
     final pdf = pw.Document();
     for (final page in doc.pages) {
@@ -659,11 +631,9 @@ class DocumentEngine {
       case DocumentFormat.md:
         final buffer = StringBuffer();
         for (final page in doc.pages) {
-          if (target == DocumentFormat.md) {
-            buffer.writeln('## Page ${page.pageNumber}\n');
-          } else {
-            buffer.writeln('--- Page ${page.pageNumber} ---\n');
-          }
+          buffer.writeln(target == DocumentFormat.md
+              ? '## Page ${page.pageNumber}\n'
+              : '--- Page ${page.pageNumber} ---\n');
           for (final p in page.paragraphs) {
             buffer.writeln(p.isHeading && target == DocumentFormat.md
                 ? '### ${p.text}\n'
@@ -728,11 +698,9 @@ class DocumentEngine {
 
       case DocumentFormat.png:
       case DocumentFormat.jpeg:
-        // Create clean rendered raster snapshot of first page
         final canvas = img.Image(width: 840, height: 1188);
-        img.fill(canvas, color: img.ColorRgb8(252, 253, 255));
-        final topBar = img.ColorRgb8(18, 28, 44);
-        img.fillRect(canvas, x1: 0, y1: 0, x2: 840, y2: 12, color: topBar);
+        img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+        img.fillRect(canvas, x1: 0, y1: 0, x2: 840, y2: 12, color: img.ColorRgb8(56, 182, 232));
         final outBytes = target == DocumentFormat.png
             ? Uint8List.fromList(img.encodePng(canvas))
             : Uint8List.fromList(img.encodeJpg(canvas, quality: 88));
@@ -745,7 +713,7 @@ class DocumentEngine {
     }
   }
 
-  /// Target size compression calculation & image downscaling.
+  /// Target size compression calculation.
   static CompressionReport compress(
     DocumentModel doc, {
     required int dpi,
@@ -767,7 +735,7 @@ class DocumentEngine {
     );
   }
 
-  /// Real AES-256-CBC payload encryption using SHA-256 derived 32-byte key.
+  /// AES-256-CBC payload encryption using SHA-256 derived 32-byte key.
   static String encryptPayloadAes256(String plainText, String password) {
     final keyBytes = sha256.convert(utf8.encode(password)).bytes;
     final key = enc.Key(Uint8List.fromList(keyBytes));

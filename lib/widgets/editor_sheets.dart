@@ -6,17 +6,17 @@ import '../physics/liquid_physics.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'micro_emblems.dart';
 
-/// Shared glass modal wrapper with organic 36dp curvature and highlight rim.
+/// Shared bright icy Liquid Glass modal bottom sheet.
 Future<T?> showLiquidGlassSheet<T>({
   required BuildContext context,
   required Widget child,
-  Color refractionColor = LiquidGlassTheme.arcCyan,
+  Color refractionColor = LiquidGlassTheme.arcCyanGlow,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    barrierColor: Colors.black.withValues(alpha: 0.45),
+    barrierColor: const Color(0x3D0E2238),
     builder: (ctx) {
       return Padding(
         padding: EdgeInsets.only(
@@ -25,12 +25,12 @@ Future<T?> showLiquidGlassSheet<T>({
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 14,
         ),
         child: LiquidGlassSurface(
-          borderRadius: 34,
-          blurSigma: 35,
+          borderRadius: 30,
+          blurSigma: 32,
           refractionColor: refractionColor,
           refractionOpacity: 0.14,
-          tintColor: const Color(0xCC0E1624),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          tintColor: const Color(0xEBF4F8FC),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: child,
         ),
       );
@@ -43,13 +43,11 @@ class _SheetHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.emblem,
-    this.accent = LiquidGlassTheme.arcCyan,
   });
 
   final String title;
   final String subtitle;
   final Widget emblem;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -61,35 +59,22 @@ class _SheetHeader extends StatelessWidget {
           height: 4,
           margin: const EdgeInsets.only(bottom: 14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.24),
+            color: LiquidGlassTheme.textMuted.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(4),
           ),
         ),
         Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: accent.withValues(alpha: 0.35)),
-              ),
-              alignment: Alignment.center,
-              child: emblem,
-            ),
+            emblem,
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: LiquidGlassTheme.displayTitle(size: 16.5)),
+                  Text(title, style: LiquidGlassTheme.displayTitle(size: 16)),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: LiquidGlassTheme.textSecondary,
-                    ),
+                    style: LiquidGlassTheme.metaText(size: 11.8),
                   ),
                 ],
               ),
@@ -106,7 +91,7 @@ class _SheetHeader extends StatelessWidget {
   }
 }
 
-/// Loki-themed Draw & Create Sheet: configure ink brush or add a new blank canvas page.
+/// Loki-themed Draw & Create Sheet.
 class LokiDrawCreateSheet extends StatefulWidget {
   const LokiDrawCreateSheet({
     super.key,
@@ -136,7 +121,7 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
     LiquidGlassTheme.lokiGold,
     LiquidGlassTheme.arcCyan,
     LiquidGlassTheme.spideyCrimson,
-    Color(0xFF141B26),
+    Color(0xFF141D28),
   ];
 
   @override
@@ -148,10 +133,9 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
         const _SheetHeader(
           title: 'Loki • Draw & Create',
           subtitle: 'Freehand vector ink & new blank canvas pages',
-          emblem: LokiHelmEmblem(size: 22),
-          accent: LiquidGlassTheme.lokiEmerald,
+          emblem: LokiHelmEmblem(size: 32),
         ),
-        const Text('Ink Pigment', style: TextStyle(fontSize: 12, color: LiquidGlassTheme.textSecondary)),
+        Text('Ink Color', style: LiquidGlassTheme.metaText(size: 12)),
         const SizedBox(height: 10),
         Row(
           children: _palette.map((c) {
@@ -159,41 +143,44 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
             return GestureDetector(
               onTap: () => setState(() => _color = c),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 36,
-                height: 36,
+                duration: const Duration(milliseconds: 160),
+                width: 34,
+                height: 34,
                 margin: const EdgeInsets.only(right: 12),
                 decoration: BoxDecoration(
                   color: c,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: active ? Colors.white : Colors.white.withValues(alpha: 0.25),
-                    width: active ? 2.5 : 1,
+                    color: active ? LiquidGlassTheme.textPrimary : Colors.white,
+                    width: active ? 2.6 : 1.8,
                   ),
-                  boxShadow: active
-                      ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 12)]
-                      : null,
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.withValues(alpha: active ? 0.45 : 0.18),
+                      blurRadius: active ? 10 : 4,
+                    ),
+                  ],
                 ),
               ),
             );
           }).toList(),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Stroke Thickness', style: TextStyle(fontSize: 12, color: LiquidGlassTheme.textSecondary)),
-            Text('${_width.toStringAsFixed(1)} px', style: LiquidGlassTheme.monoMeta()),
+            Text('Stroke Width', style: LiquidGlassTheme.metaText(size: 12)),
+            Text('${_width.toStringAsFixed(1)} px', style: LiquidGlassTheme.metaText(size: 12, weight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
           ],
         ),
         Slider(
           value: _width,
           min: 1.5,
           max: 14.0,
-          activeColor: LiquidGlassTheme.lokiGold,
+          activeColor: LiquidGlassTheme.lokiEmerald,
           onChanged: (v) => setState(() => _width = v),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -202,11 +189,11 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
                   widget.onCreateBlankPage();
                   Navigator.pop(context);
                 },
-                icon: const Icon(Icons.note_add_outlined, size: 18),
+                icon: const Icon(Icons.note_add_outlined, size: 17),
                 label: const Text('New Blank Page'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: LiquidGlassTheme.lokiGold,
-                  side: BorderSide(color: LiquidGlassTheme.lokiGold.withValues(alpha: 0.45)),
+                  foregroundColor: LiquidGlassTheme.lokiEmerald,
+                  side: BorderSide(color: LiquidGlassTheme.lokiEmerald.withValues(alpha: 0.5)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 ),
@@ -219,11 +206,11 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
                   widget.onClearPageStrokes();
                   Navigator.pop(context);
                 },
-                icon: const Icon(Icons.layers_clear_outlined, size: 18),
+                icon: const Icon(Icons.layers_clear_outlined, size: 17),
                 label: const Text('Clear Ink'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: LiquidGlassTheme.textSecondary,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+                  side: const BorderSide(color: LiquidGlassTheme.pageDivider),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 ),
@@ -242,10 +229,10 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
             style: FilledButton.styleFrom(
               backgroundColor: LiquidGlassTheme.lokiEmerald,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            child: const Text('Activate Loki Draw Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: const Text('Activate Draw / Pen', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
         ),
       ],
@@ -253,7 +240,7 @@ class _LokiDrawCreateSheetState extends State<LokiDrawCreateSheet> {
   }
 }
 
-/// Ben 10 Omnitrix-themed Offline Multi-Way Converter Sheet.
+/// Ben 10 Omnitrix Offline Multi-Way Converter Sheet.
 class OmnitrixConvertSheet extends StatefulWidget {
   const OmnitrixConvertSheet({super.key, required this.document});
   final DocumentModel document;
@@ -269,22 +256,17 @@ class _OmnitrixConvertSheetState extends State<OmnitrixConvertSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final formats = DocumentFormat.values
-        .where((f) => f != widget.document.format)
-        .toList();
-    if (!formats.contains(_target)) {
-      _target = formats.first;
-    }
+    final formats = DocumentFormat.values.where((f) => f != widget.document.format).toList();
+    if (!formats.contains(_target)) _target = formats.first;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SheetHeader(
-          title: 'Transform Format • Offline Matrix',
+          title: 'Format Swap • Offline Matrix',
           subtitle: '${widget.document.format.label} ⇄ DOCX ⇄ PPTX ⇄ PDF ⇄ Image',
-          emblem: const OmnitrixEmblem(size: 22),
-          accent: LiquidGlassTheme.omnitrixGreen,
+          emblem: const OmnitrixEmblem(size: 32),
         ),
         Wrap(
           spacing: 8,
@@ -298,32 +280,28 @@ class _OmnitrixConvertSheetState extends State<OmnitrixConvertSheet> {
                 _target = f;
                 _result = null;
               }),
-              selectedColor: LiquidGlassTheme.omnitrixGreen.withValues(alpha: 0.24),
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
+              selectedColor: LiquidGlassTheme.omnitrixGreen.withValues(alpha: 0.25),
+              backgroundColor: Colors.white.withValues(alpha: 0.72),
               side: BorderSide(
-                color: active
-                    ? LiquidGlassTheme.omnitrixGreen
-                    : Colors.white.withValues(alpha: 0.14),
+                color: active ? const Color(0xFF2FA814) : LiquidGlassTheme.pageDivider,
               ),
               labelStyle: TextStyle(
-                color: active ? LiquidGlassTheme.omnitrixGreen : LiquidGlassTheme.textPrimary,
+                color: active ? const Color(0xFF175C0A) : LiquidGlassTheme.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             );
           }).toList(),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         if (_result != null)
           Container(
             width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: LiquidGlassTheme.omnitrixGreen.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: LiquidGlassTheme.omnitrixGreen.withValues(alpha: 0.40),
-              ),
+              color: const Color(0xFFE7F9E3),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF6DD457)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,13 +309,13 @@ class _OmnitrixConvertSheetState extends State<OmnitrixConvertSheet> {
                 Text(
                   '✓ ${_result!.outputFilename}',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: LiquidGlassTheme.omnitrixGreen,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF175C0A),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  '${_result!.summary} • ${(_result!.bytes.length / 1024).toStringAsFixed(1)} KB on-device',
+                  '${_result!.summary} • ${(_result!.bytes.length / 1024).toStringAsFixed(1)} KB',
                   style: const TextStyle(fontSize: 12, color: LiquidGlassTheme.textPrimary),
                 ),
               ],
@@ -362,14 +340,14 @@ class _OmnitrixConvertSheetState extends State<OmnitrixConvertSheet> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Icon(Icons.transform_rounded, size: 18),
-            label: Text(_busy ? 'Converting Offline...' : 'Convert to ${_target.label}'),
+            label: Text(_busy ? 'Converting...' : 'Convert to ${_target.label}'),
             style: FilledButton.styleFrom(
-              backgroundColor: LiquidGlassTheme.omnitrixGreen,
-              foregroundColor: Colors.black,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              backgroundColor: const Color(0xFF1F8F12),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
           ),
@@ -379,7 +357,7 @@ class _OmnitrixConvertSheetState extends State<OmnitrixConvertSheet> {
   }
 }
 
-/// Thor Mjolnir-themed Target Size Compressor Sheet.
+/// Thor Mjolnir Target Size Compressor Sheet.
 class MjolnirCompressSheet extends StatefulWidget {
   const MjolnirCompressSheet({
     super.key,
@@ -396,7 +374,7 @@ class MjolnirCompressSheet extends StatefulWidget {
 
 class _MjolnirCompressSheetState extends State<MjolnirCompressSheet> {
   double _dpi = 150;
-  double _quality = 74;
+  double _quality = 72;
   bool _subsetFonts = true;
 
   @override
@@ -413,18 +391,17 @@ class _MjolnirCompressSheetState extends State<MjolnirCompressSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _SheetHeader(
-          title: 'Target Size Compressor',
+          title: 'Compress • Target Size',
           subtitle: 'Adaptive DPI, asset optimization & font subsetting',
-          emblem: MjolnirEmblem(size: 22),
-          accent: LiquidGlassTheme.thorStorm,
+          emblem: MjolnirEmblem(size: 32),
         ),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: LiquidGlassTheme.thorCobalt.withValues(alpha: 0.14),
+            color: const Color(0xFFE5EFFA),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LiquidGlassTheme.thorStorm.withValues(alpha: 0.35)),
+            border: Border.all(color: const Color(0xFFB5CEE8)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -432,12 +409,14 @@ class _MjolnirCompressSheetState extends State<MjolnirCompressSheet> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Projected Output', style: TextStyle(fontSize: 11.5, color: LiquidGlassTheme.textSecondary)),
+                  Text('Projected Size', style: LiquidGlassTheme.metaText(size: 11.5)),
                   Text(
-                    '${(report.compressedBytes / 1024).toStringAsFixed(0)} KB',
+                    report.compressedBytes >= 1024 * 1024
+                        ? '${(report.compressedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'
+                        : '${(report.compressedBytes / 1024).toStringAsFixed(0)} KB',
                     style: LiquidGlassTheme.displayTitle(
                       size: 22,
-                      color: LiquidGlassTheme.thorStorm,
+                      color: LiquidGlassTheme.thorSlate,
                     ),
                   ),
                 ],
@@ -445,59 +424,54 @@ class _MjolnirCompressSheetState extends State<MjolnirCompressSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: LiquidGlassTheme.thorStorm.withValues(alpha: 0.22),
+                  color: LiquidGlassTheme.thorSlate,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
                   '-${report.savingsPercent.toStringAsFixed(0)}%',
-                  style: LiquidGlassTheme.monoMeta(
-                    color: Colors.white,
-                    size: 13,
-                    weight: FontWeight.w700,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Image DPI'),
-            Text('${_dpi.round()} dpi', style: LiquidGlassTheme.monoMeta()),
+            const Text('Image DPI', style: TextStyle(fontSize: 12.5)),
+            Text('${_dpi.round()} dpi', style: LiquidGlassTheme.metaText()),
           ],
         ),
         Slider(
           value: _dpi,
           min: 72,
           max: 300,
-          activeColor: LiquidGlassTheme.thorStorm,
+          activeColor: LiquidGlassTheme.thorSlate,
           onChanged: (v) => setState(() => _dpi = v),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('JPEG / Asset Quality'),
-            Text('${_quality.round()}%', style: LiquidGlassTheme.monoMeta()),
+            const Text('Asset Quality', style: TextStyle(fontSize: 12.5)),
+            Text('${_quality.round()}%', style: LiquidGlassTheme.metaText()),
           ],
         ),
         Slider(
           value: _quality,
           min: 30,
           max: 100,
-          activeColor: LiquidGlassTheme.thorStorm,
+          activeColor: LiquidGlassTheme.thorSlate,
           onChanged: (v) => setState(() => _quality = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Subset Embedded Fonts', style: TextStyle(fontSize: 13.5)),
-          subtitle: const Text('Strips unused glyphs for smaller PDFs', style: TextStyle(fontSize: 11.5, color: LiquidGlassTheme.textSecondary)),
+          title: const Text('Subset Embedded Fonts', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
           value: _subsetFonts,
-          activeTrackColor: LiquidGlassTheme.thorStorm,
+          activeTrackColor: LiquidGlassTheme.thorSlate,
           onChanged: (v) => setState(() => _subsetFonts = v),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -506,12 +480,12 @@ class _MjolnirCompressSheetState extends State<MjolnirCompressSheet> {
               Navigator.pop(context);
             },
             style: FilledButton.styleFrom(
-              backgroundColor: LiquidGlassTheme.thorCobalt,
+              backgroundColor: LiquidGlassTheme.thorSlate,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            child: const Text('Compact Document Now'),
+            child: const Text('Apply Compression'),
           ),
         ),
       ],
@@ -545,25 +519,24 @@ class _PokeballOcrSheetState extends State<PokeballOcrSheet> {
       children: [
         const _SheetHeader(
           title: 'OCR / Scan Aperture',
-          subtitle: 'On-device text recognition & searchable layer',
-          emblem: PokeballEmblem(size: 22),
-          accent: LiquidGlassTheme.pokeCrimson,
+          subtitle: 'Extract searchable text layer on-device',
+          emblem: PokeballEmblem(size: 32),
         ),
         if (_extracted != null)
           Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxHeight: 150),
             padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 14),
+            margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: LiquidGlassTheme.pokeCrimson.withValues(alpha: 0.4)),
+              border: Border.all(color: LiquidGlassTheme.pageDivider),
             ),
             child: SingleChildScrollView(
               child: Text(
                 _extracted!,
-                style: const TextStyle(fontSize: 12.2, height: 1.45),
+                style: const TextStyle(fontSize: 12, height: 1.45, color: LiquidGlassTheme.textPrimary),
               ),
             ),
           ),
@@ -574,10 +547,8 @@ class _PokeballOcrSheetState extends State<PokeballOcrSheet> {
                 ? null
                 : () async {
                     setState(() => _scanning = true);
-                    await Future<void>.delayed(const Duration(milliseconds: 850));
-                    final text = widget.page.paragraphs
-                        .map((p) => p.text)
-                        .join('\n\n');
+                    await Future<void>.delayed(const Duration(milliseconds: 700));
+                    final text = widget.page.paragraphs.map((p) => p.text).join('\n\n');
                     if (mounted) {
                       setState(() {
                         _scanning = false;
@@ -593,11 +564,11 @@ class _PokeballOcrSheetState extends State<PokeballOcrSheet> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Icon(Icons.document_scanner_rounded, size: 18),
-            label: Text(_scanning ? 'Scanning Aperture...' : 'Extract Searchable Layer'),
+            label: Text(_scanning ? 'Scanning...' : 'Extract Searchable Layer'),
             style: FilledButton.styleFrom(
               backgroundColor: LiquidGlassTheme.pokeCrimson,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
           ),
@@ -607,7 +578,7 @@ class _PokeballOcrSheetState extends State<PokeballOcrSheet> {
   }
 }
 
-/// Doctor Doom Sign & Seal Sheet: e-signature pad, AES-256 encryption, watermark & redaction.
+/// Doctor Doom Sign & Seal Sheet.
 class DoomSecuritySheet extends StatefulWidget {
   const DoomSecuritySheet({
     super.key,
@@ -645,20 +616,19 @@ class _DoomSecuritySheetState extends State<DoomSecuritySheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _SheetHeader(
-          title: 'Sign & Seal • Security Vault',
-          subtitle: 'Digital e-signature, AES-256 lock & watermark',
-          emblem: DoomCrestEmblem(size: 22),
-          accent: LiquidGlassTheme.doomEmerald,
+          title: 'Sign & Seal • Security',
+          subtitle: 'Handwritten e-signature, AES-256 lock & watermark',
+          emblem: DoomCrestEmblem(size: 32),
         ),
-        const Text('Handwritten Signature Pad', style: TextStyle(fontSize: 12, color: LiquidGlassTheme.textSecondary)),
+        Text('Signature Pad', style: LiquidGlassTheme.metaText(size: 12)),
         const SizedBox(height: 8),
         Container(
-          height: 112,
+          height: 110,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFFF6F9FC),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.45)),
+            border: Border.all(color: LiquidGlassTheme.doomEmerald.withValues(alpha: 0.4)),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
@@ -668,10 +638,10 @@ class _DoomSecuritySheetState extends State<DoomSecuritySheet> {
               child: CustomPaint(
                 painter: _SignaturePadPainter(strokes: _sig),
                 child: _sig.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'Draw signature here',
-                          style: TextStyle(color: Color(0xFF7B8E89), fontSize: 12),
+                          'Sign here',
+                          style: LiquidGlassTheme.metaText(color: LiquidGlassTheme.textMuted),
                         ),
                       )
                     : const SizedBox.expand(),
@@ -687,29 +657,27 @@ class _DoomSecuritySheetState extends State<DoomSecuritySheet> {
             labelText: 'AES-256 Lock Password (Optional)',
             prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.06),
+            fillColor: Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+              borderSide: const BorderSide(color: LiquidGlassTheme.pageDivider),
             ),
           ),
         ),
-        const SizedBox(height: 6),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Apply Confidential Watermark', style: TextStyle(fontSize: 13.5)),
+          title: const Text('Apply Confidential Watermark', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
           value: _watermark,
           activeTrackColor: LiquidGlassTheme.doomEmerald,
           onChanged: (v) => setState(() => _watermark = v),
         ),
-        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: FilledButton(
             onPressed: () {
               widget.onApplySecurity(
                 signature: _sig.isEmpty ? null : List.of(_sig),
-                signatureLabel: _sig.isEmpty ? null : 'Verified e-Signature • ${DateTime.now().year}',
+                signatureLabel: _sig.isEmpty ? null : 'Signed • Verified ${DateTime.now().year}',
                 watermarkEnabled: _watermark,
                 password: _passCtrl.text.trim().isEmpty ? null : _passCtrl.text.trim(),
               );
@@ -718,7 +686,7 @@ class _DoomSecuritySheetState extends State<DoomSecuritySheet> {
             style: FilledButton.styleFrom(
               backgroundColor: LiquidGlassTheme.doomEmerald,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
             child: const Text('Apply Seal & Protection'),
@@ -736,11 +704,10 @@ class _SignaturePadPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = const Color(0xFF102A22)
+      ..color = const Color(0xFF142E25)
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-
     for (final s in strokes) {
       if (s.length < 2) continue;
       final path = Path()..moveTo(s.first.dx, s.first.dy);
@@ -755,7 +722,7 @@ class _SignaturePadPainter extends CustomPainter {
   bool shouldRepaint(covariant _SignaturePadPainter oldDelegate) => true;
 }
 
-/// Jarvis AI Assist quick offline analysis sheet.
+/// Jarvis AI Assist Sheet.
 class JarvisAssistSheet extends StatelessWidget {
   const JarvisAssistSheet({
     super.key,
@@ -778,18 +745,17 @@ class JarvisAssistSheet extends StatelessWidget {
       children: [
         _SheetHeader(
           title: 'Jarvis AI Assist ✦',
-          subtitle: 'Analyzing ${page.paragraphs.length} blocks • $wordCount words on-device',
-          emblem: const ArcReactorEmblem(size: 22),
-          accent: LiquidGlassTheme.arcCyan,
+          subtitle: 'Page ${page.pageNumber} • ${page.paragraphs.length} blocks • $wordCount words',
+          emblem: const ArcReactorEmblem(size: 32, compact: true),
         ),
         _assistOption(
           context,
           icon: Icons.summarize_outlined,
           title: 'Executive Summary',
-          subtitle: 'Generate a concise takeaway block below this page',
+          subtitle: 'Insert a concise summary block below this page',
           onTap: () {
             onInsertText(
-              'Jarvis Summary: Page ${page.pageNumber} outlines key mechanics across ${page.paragraphs.length} sections ($wordCount words), optimized for offline editing and 120Hz presentation.',
+              'Jarvis Summary: Page ${page.pageNumber} synthesizes key findings across ${page.paragraphs.length} sections ($wordCount words).',
             );
             Navigator.pop(context);
           },
@@ -799,10 +765,10 @@ class JarvisAssistSheet extends StatelessWidget {
           context,
           icon: Icons.checklist_rounded,
           title: 'Extract Action Items',
-          subtitle: 'Convert key points into actionable checklist items',
+          subtitle: 'Turn key takeaways into a checklist',
           onTap: () {
             onInsertText(
-              'Action Items:\n• Review highlighted paragraphs on Page ${page.pageNumber}\n• Run Omnitrix offline export or Mjolnir compression\n• Seal document with Doom e-Signature before sharing',
+              'Action Items:\n• Review highlighted selection on Page ${page.pageNumber}\n• Export via Format Swap or compress target size\n• Apply Sign & Seal before sharing',
             );
             Navigator.pop(context);
           },
@@ -822,11 +788,11 @@ class JarvisAssistSheet extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.08),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: LiquidGlassTheme.arcCyan.withValues(alpha: 0.25)),
+          border: Border.all(color: LiquidGlassTheme.activePillBorder.withValues(alpha: 0.6)),
         ),
         child: Row(
           children: [
@@ -836,12 +802,12 @@ class JarvisAssistSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(subtitle, style: const TextStyle(fontSize: 11.5, color: LiquidGlassTheme.textSecondary)),
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: LiquidGlassTheme.textPrimary)),
+                  Text(subtitle, style: LiquidGlassTheme.metaText(size: 11.2)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: LiquidGlassTheme.textSecondary),
+            const Icon(Icons.chevron_right_rounded, color: LiquidGlassTheme.textMuted),
           ],
         ),
       ),
